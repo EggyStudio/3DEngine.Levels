@@ -1030,3 +1030,18 @@ cells squared times the longest line, which suits a few thousand cells and not a
 bench's size, and the README says so. The corner rule's first form let a line pass between two
 diagonal filled cells, and an engine that lets no light through such a seam needs the strict one, so
 the tests hold a corner, an edge and a lone filled cell beside as stopping it. The tests pass, 285.
+
+Item 9 is done in the commit carrying this line. A face turned 30 degrees about its normal, scaled
+by 2 and 0.5 along its two axes and moved by offsets, falls where TrenchBroom's texel formula puts it, by hand for
+one point and against a step for step copy of the formula for two thousand random ones. Read from
+the editor's source and not from the editor, which was not opened here. One fault found and mended:
+a scale of nothing gave a texel of infinity where TrenchBroom counts a scale of a thousandth or
+less either way as one, tested on its float as the editor holds it, so `LevelGeometry.Texel` does
+the same and its remarks and the README say so. A level of every face's numbers made awkward, long,
+tiny, huge and round, written and read again, holds every one to the last bit and writes again to
+the byte, and an edited face's texels are the same before and after the save. One exception is on
+purpose and was there before this item: `Level.Write` writes a negative zero as 0, so a file does
+not keep the sign of a zero, which no texel shows; the test says so and leaves the writer as it is,
+for the review's word if it should write -0. The math stays in doubles where the editor's is in
+floats, so a texel differs from the editor's by the float's last places, which the tests allow for.
+The tests pass, 296.

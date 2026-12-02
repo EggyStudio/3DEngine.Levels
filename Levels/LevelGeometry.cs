@@ -436,11 +436,27 @@ public static partial class LevelGeometry
     /// <param name="point">The point, in the file's units.</param>
     /// <param name="width">The texels the material's picture spans across.</param>
     /// <param name="height">The texels it spans down.</param>
+    /// <remarks>
+    /// A scale of nothing or of a thousandth or less either way counts as one, as TrenchBroom
+    /// counts it, since the editor keeps its scales as floats and a face its file gives a scale of
+    /// nothing is drawn there unscaled; a texel of infinity would otherwise put the whole face on
+    /// the picture's edge. The math is in doubles, where the editor's is in floats, so a texel here
+    /// is the nearer to the number the file spells, and differs from the editor's by the float's
+    /// last places.
+    /// </remarks>
     public static Vector2 Texel(LevelFace face, LevelPoint point, double width, double height)
     {
         ArgumentNullException.ThrowIfNull(face);
-        return new((float)((LevelPoint.Dot(point, face.UAxis) / face.ScaleU + face.UOffset) / width),
-            (float)((LevelPoint.Dot(point, face.VAxis) / face.ScaleV + face.VOffset) / height));
+        return new((float)((LevelPoint.Dot(point, face.UAxis) / Scaling(face.ScaleU) + face.UOffset) / width),
+            (float)((LevelPoint.Dot(point, face.VAxis) / Scaling(face.ScaleV) + face.VOffset) / height));
+    }
+
+    // The scale the editor reads a face's scale as: its float, or one where that is within a
+    // thousandth of nothing.
+    private static double Scaling(double scale)
+    {
+        var kept = (double)(float)scale;
+        return Math.Abs(kept) <= 0.001 ? 1 : scale;
     }
 
     /// <summary>

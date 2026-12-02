@@ -10,6 +10,8 @@ notes written beside them as Markdown files named the same way. A line under Don
 
 Commits that day
 
+- `a1e356e` The filled cells give the faces open cells share and the open cells one cell sees, held
+  on the example room with its door shut and open.
 - `b50a602` The game config tags the four tool materials and the trigger brushes so the editor can
   show or hide them.
 - `4259681` The fgd declares every key the library reads, a name for each class, the events of a
