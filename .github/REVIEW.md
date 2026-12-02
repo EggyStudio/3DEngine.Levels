@@ -1015,3 +1015,18 @@ tests read the faces' patterns against the constants of `LevelTools` and the bru
 every solid class the fgd names that begins with `trigger`. The tags' form is the manual's Tags
 section as of 2026.2, whose own samples still write `texture` where its text says `material`; the
 text is followed. The tags were not opened in TrenchBroom here. The tests pass, 270.
+
+Item 8 is done in the commit carrying this line. `LevelGeometry.Portals` lists the faces open cells
+share and `LevelGeometry.Visible` the open cells one cell sees, an open cell being one within two
+corners given and not filled, a walk of whole numbers from middle to middle through open cells. A
+line that crosses an edge or a corner touches every cell that shares it, and one of them filled
+stops it, so a seam of filled cells lets no sight through, and sight runs both ways. A door's cells
+left out of the filled ones are an open door. On the example room at half meters the shut door
+leaves no portal through the doorway and a cell in the room sees none outside it, and the open door
+has 22 portals on each of the opening's two faces, five rows across four where the arch allows and
+one across two, and sees the cell outside; none of those figures changes with the strict rule, since
+the line along the room's row crosses no edge. The cost of `Visible` for every cell is the open
+cells squared times the longest line, which suits a few thousand cells and not a level of the
+bench's size, and the README says so. The corner rule's first form let a line pass between two
+diagonal filled cells, and an engine that lets no light through such a seam needs the strict one, so
+the tests hold a corner, an edge and a lone filled cell beside as stopping it. The tests pass, 285.

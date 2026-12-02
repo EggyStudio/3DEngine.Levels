@@ -23,7 +23,7 @@ namespace Levels;
 /// <see cref="ILevelMaterials"/> (N 2.1).
 /// </para>
 /// </remarks>
-public static class LevelGeometry
+public static partial class LevelGeometry
 {
     /// <summary>
     /// An entity's brushes as triangles, a mesh each material in the order the faces first name

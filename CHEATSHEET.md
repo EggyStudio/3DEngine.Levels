@@ -139,6 +139,8 @@ bool InsideVolume(LevelEntity source, Vector3 at, double unitsPerMeter);  // Whe
 LevelTriangles Triangles(IReadOnlyList<LevelMesh> meshes);  // An entity's meshes as one shape of triangles, for a static body
 Vector2 Texel(LevelFace face, LevelPoint point, double width, double height);  // Where a point of a face falls on its material, its texel along each axis, scaled and moved, over the texels its picture spans each way
 (int Width, int Height)? PictureSize(ReadOnlySpan<byte> bytes);  // A PNG's or a JPEG's width and height from its header, or nothing for other bytes
+IReadOnlyList<LevelPortal> Portals(IEnumerable<LevelCell> filled, LevelCellIndex low, LevelCellIndex high);  // The faces two open cells of a grid share, each a way a reader passes from one cell to the next, in order of the lesser cell along X, then Y, then Z, and for one cell along X, then Y, then Z
+IReadOnlyList<LevelCellIndex> Visible(IEnumerable<LevelCell> filled, LevelCellIndex low, LevelCellIndex high, LevelCellIndex from);  // The open cells one open cell sees, those a straight line from its middle to theirs reaches through open cells alone, in order along X, then Y, then Z
 
 record LevelMesh                                         // One material's share of an entity's brushes as triangles, in meters with Y up about a place, which an engine builds a mesh of to draw with the material of the same name
 LevelMesh(string Material, Vector3[] Positions, Vector3[] Normals, Vector2[] Uvs, uint[] Indices);
@@ -245,4 +247,15 @@ int X { get; init; }                                     // Its index along X, t
 int Y { get; init; }                                     // Its index up
 int Z { get; init; }                                     // Its index along Z
 string Material { get; init; }                           // The material of the brush's face most of its outer sides are covered by
+
+record struct LevelCellIndex                             // The place of a cell in a grid in meters with Y up, by its index along each axis from the level's origin, as LevelCell has it without the material
+LevelCellIndex(int X, int Y, int Z);
+int X { get; init; }                                     // Its index along X
+int Y { get; init; }                                     // Its index up
+int Z { get; init; }                                     // Its index along Z
+
+record struct LevelPortal                                // The face two open cells share, through which a reader passes from one to the other, as Portals lists it
+LevelPortal(LevelCellIndex From, LevelCellIndex To);
+LevelCellIndex From { get; init; }                       // The cell of the lesser index along the axis the two differ on
+LevelCellIndex To { get; init; }                         // The cell one more along that axis
 ```

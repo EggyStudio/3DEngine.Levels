@@ -10,6 +10,8 @@ notes written beside them as Markdown files named the same way. A line under Don
 
 Commits that day
 
+- `b50a602` The game config tags the four tool materials and the trigger brushes so the editor can
+  show or hide them.
 - `4259681` The fgd declares every key the library reads, a name for each class, the events of a
   door, a button and a trigger, and the trigger class.
 
