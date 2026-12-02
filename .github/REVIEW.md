@@ -94,7 +94,33 @@ this module comes third, after Modeling, on Modeling.
     `Levels/LevelFace.cs`'s doc comment says the texel's coordinates with the word dot or in words
     in place of `p · UAxis` and `p · VAxis`, and STYLE.md's Punctuation gains the sentence that the
     middle dot is not used, a row of links separated by a space, a list by commas and a product said
-    in words. With the next batch here.
+    in words. With the next batch here. Done. The tree holds the mark only in STYLE.md's sentence
+    saying it is not used and in this file's quotation of it, read on 2026-11-30; archived the tick
+    after.
+
+6. **The FGD declares what the code reads.** Chosen on 2026-12-02 from the session's read of the
+    tree against the README. No class declares targetname, target or the output keys, and there is
+    no trigger class though the tools and the geometry read tools/trigger; the FGD gains them, and a
+    test holds that every key an accessor reads is declared by the class that reads it, beside the
+    FGD tests. One commit.
+
+7. **TrenchBroom's tags filled.** Chosen on 2026-12-02 from the session's read of the tree against
+    the README. The game configuration's brush and face tags are empty, so clip, nodraw, trigger and
+    skip cannot be picked or hidden in the editor; the tags are written from the tools' list and
+    read against it by the TrenchBroom tests. One commit.
+
+8. **The cells' visibility.** Chosen on 2026-12-02 from the session's read of the tree against the
+    README. No cell says which others it sees; a portal list from the filled cells, each portal the
+    open face between two cells, and the cells a cell sees through them, with a test on the example
+    room's door. One commit.
+
+9. **Texture alignment against TrenchBroom's texels, and the round trip.** Chosen on 2026-12-02 from
+    the session's read of the tree against the README. The texel tests hold the arithmetic and the
+    two axes but no face rotated or scaled against TrenchBroom's own texels, and whether an edited,
+    saved and reloaded level holds to the bit is read in the writing tests first; the gaps found
+    become the tests, read against TrenchBroom's texel placement for a rotated and a scaled face.
+    One commit. Curved surfaces beyond brushes and the entity classes a level needs beyond lights,
+    movers and triggers are questions put above this review before any item.
 
 ## Verdicts
 
@@ -973,3 +999,11 @@ The pin moved to `be1b6ab` in the commit carrying this line, with NORM.md's sent
 `scripts/gpu.py` is the one gate for the GPU lock. The handoff above now names the gate and says that
 a build or test that opens no device needs no lock. N 7.9's sentence that a build takes the shared
 lock stands as written, so the two read apart until it is mended.
+
+Item 6 is done in the commit carrying this line. Levels.fgd gains the base class `Named` with
+`targetname`, which every class but `worldspawn` takes, `OnOpen` and `OnClose` on the door,
+`OnPressed` on the button and a class `trigger_once` with `OnTrigger`, the class name the tests
+already send. A `target` key is not declared, since no accessor reads one: an output's target is the
+first of its value's five fields. FgdTests holds every key a call in Levels' sources reads to a
+class of the fgd, and flattens a base class's keys into the classes that name it. The tests pass,
+268.

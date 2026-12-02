@@ -10,12 +10,17 @@
 	_ambient_lux(float) : "Ambient lux" : 0 : "The lux it gives every surface"
 ]
 
-@PointClass size(-16 -16 0, 16 16 72) color(0 255 0) = info_player_start : "Where the player starts, its arrow the way the player faces, read by the game"
+@BaseClass = Named : "A name an output's target can call the entity by"
+[
+	targetname(string) : "Name" : : "The name an output's target names it by, which the level's Targeted finds it with"
+]
+
+@PointClass base(Named) size(-16 -16 0, 16 16 72) color(0 255 0) = info_player_start : "Where the player starts, its arrow the way the player faces, read by the game"
 [
 	angle(integer) : "Yaw" : 0 : "The way the player faces, in degrees about the vertical"
 ]
 
-@PointClass size(-8 -8 -8, 8 8 8) color(255 255 128) = light : "A point light, its light sent every way from its place"
+@PointClass base(Named) size(-8 -8 -8, 8 8 8) color(255 255 128) = light : "A point light, its light sent every way from its place"
 [
 	_color(color255) : "Color" : "255 255 255" : "The color in sRGB, 0 to 255 a channel"
 	intensity(float) : "Lumens" : 800 : "The lumens sent over the whole sphere, 800 a 60 watt bulb's"
@@ -24,7 +29,7 @@
 	pattern(string) : "Pattern" : : "Letters a to z its brightness follows ten a second, m its strength"
 ]
 
-@PointClass size(-8 -8 -8, 8 8 8) color(255 255 128) = light_spot : "A spot, its light sent in a cone the way its arrow points"
+@PointClass base(Named) size(-8 -8 -8, 8 8 8) color(255 255 128) = light_spot : "A spot, its light sent in a cone the way its arrow points"
 [
 	angles(string) : "Pitch yaw roll" : "0 0 0" : "The way it faces in degrees, a pitch above zero looking down"
 	_color(color255) : "Color" : "255 255 255" : "The color in sRGB, 0 to 255 a channel"
@@ -36,7 +41,7 @@
 	pattern(string) : "Pattern" : : "Letters a to z its brightness follows ten a second, m its strength"
 ]
 
-@PointClass size(-16 -16 -16, 16 16 16) color(255 200 64) = light_environment : "The sun, its light falling the way its arrow points across the whole level"
+@PointClass base(Named) size(-16 -16 -16, 16 16 16) color(255 200 64) = light_environment : "The sun, its light falling the way its arrow points across the whole level"
 [
 	angles(string) : "Pitch yaw roll" : "0 0 0" : "The way it shines in degrees, a pitch above zero shining down"
 	_color(color255) : "Color" : "255 255 255" : "The color in sRGB, 0 to 255 a channel"
@@ -45,30 +50,38 @@
 	pattern(string) : "Pattern" : : "Letters a to z its brightness follows ten a second, m its strength"
 ]
 
-@PointClass size(-16 -16 0, 16 16 96) color(80 160 60) = tree : "A tree grown from a species and a seed"
+@PointClass base(Named) size(-16 -16 0, 16 16 96) color(80 160 60) = tree : "A tree grown from a species and a seed"
 [
 	species(string) : "Species" : : "A species' name, which the engine's vegetation resolves"
 	seed(integer) : "Seed" : 0 : "The seed, which picks its variant and turns and sizes it"
 ]
 
-@SolidClass = func_door : "A door, its brushes moving the way it opens by their size that way less its lip"
+@SolidClass base(Named) = func_door : "A door, its brushes moving the way it opens by their size that way less its lip"
 [
 	angle(integer) : "Opens toward" : 0 : "The way it opens in degrees about the vertical, -1 up and -2 down"
 	lip(float) : "Lip" : 8 : "How many units of it stay short of its full travel"
 	speed(float) : "Speed" : 100 : "Units a second it moves"
 	wait(float) : "Wait" : 3 : "Seconds open before it returns, -1 to stay"
+	OnOpen(string) : "When it opens" : : "An output, the target name, the input, its parameter, the delay in seconds and the times, -1 for every time, split by commas"
+	OnClose(string) : "When it closes" : : "An output, in the form of When it opens"
 ]
 
-@SolidClass = func_button : "A button, its brushes moving the way it is pressed by their size that way less its lip"
+@SolidClass base(Named) = func_button : "A button, its brushes moving the way it is pressed by their size that way less its lip"
 [
 	angle(integer) : "Pressed toward" : 0 : "The way it moves in degrees about the vertical, -1 up and -2 down"
 	lip(float) : "Lip" : 4 : "How many units of it stay short of its full travel"
 	speed(float) : "Speed" : 40 : "Units a second it moves"
 	wait(float) : "Wait" : 1 : "Seconds open before it returns, -1 to stay"
+	OnPressed(string) : "When it is pressed" : : "An output, the target name, the input, its parameter, the delay in seconds and the times, -1 for every time, split by commas"
 ]
 
-@SolidClass = func_rotating : "A part that turns about an axis through its origin or its brushes' middle"
+@SolidClass base(Named) = func_rotating : "A part that turns about an axis through its origin or its brushes' middle"
 [
 	speed(float) : "Degrees a second" : 100 : "How fast it turns"
 	spawnflags(integer) : "Flags" : 0 : "2 turns it the other way, 4 about the file's X axis, 8 about its Y, else about the vertical"
+]
+
+@SolidClass base(Named) = trigger_once : "A volume of tools/trigger brushes that sends its output when something enters it"
+[
+	OnTrigger(string) : "When it is entered" : : "An output, the target name, the input, its parameter, the delay in seconds and the times, -1 for every time, split by commas"
 ]

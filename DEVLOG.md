@@ -6,6 +6,12 @@ repository keeps under `.github/assets` and the pictures made while an item was 
 notes written beside them as Markdown files named the same way. A line under Done names the item of
 .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-11-25
+
+Commits that day
+
+- `d5e4733` The README's picture is retaken with nine samples to a pixel so its edges are smooth.
+
 ## 2026-11-22
 
 ![](.github/assets/readings/2026-11-22-room-meshes.webp)

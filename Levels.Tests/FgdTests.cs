@@ -16,33 +16,78 @@ public sealed partial class FgdTests
     private static readonly Dictionary<string, string[]> Read = new()
     {
         ["worldspawn"] = [Level.UnitsPerMeterKey, "_sky", "_ambient", "_ambient_lux"],
-        ["info_player_start"] = ["angle"],
-        [LevelLight.PointClass] = ["_color", "intensity", "range", "style", "pattern"],
-        [LevelLight.SpotClass] = ["angles", "_color", "intensity", "range", "_inner_cone", "_cone", "style", "pattern"],
-        [LevelLight.DirectionalClass] = ["angles", "_color", "intensity", "style", "pattern"],
-        [LevelTree.Class] = ["species", "seed"],
-        ["func_door"] = ["angle", "lip", "speed", "wait"],
-        ["func_button"] = ["angle", "lip", "speed", "wait"],
-        ["func_rotating"] = ["speed", "spawnflags"],
+        ["info_player_start"] = ["targetname", "angle"],
+        [LevelLight.PointClass] = ["targetname", "_color", "intensity", "range", "style", "pattern"],
+        [LevelLight.SpotClass] = ["targetname", "angles", "_color", "intensity", "range", "_inner_cone", "_cone", "style", "pattern"],
+        [LevelLight.DirectionalClass] = ["targetname", "angles", "_color", "intensity", "style", "pattern"],
+        [LevelTree.Class] = ["targetname", "species", "seed"],
+        ["func_door"] = ["targetname", "angle", "lip", "speed", "wait", "OnOpen", "OnClose"],
+        ["func_button"] = ["targetname", "angle", "lip", "speed", "wait", "OnPressed"],
+        ["func_rotating"] = ["targetname", "speed", "spawnflags"],
+        ["trigger_once"] = ["targetname", "OnTrigger"],
     };
 
-    [GeneratedRegex(@"@\w+Class[^=]*=\s*(?<name>\w+)\s*:[^\[]*\[(?<keys>[^\]]*)\]")]
+    // The keys every entity has, which no class declares, or the editor's own.
+    private static readonly string[] Everywhere = ["classname", "origin"];
+
+    // A key the library reads where a literal names it, in the call of an accessor of an entity.
+    [GeneratedRegex(@"(?:\b(?:Point|Number|WholeNumber|AtLeastZero|All|Try)\(|this\[)""(?<key>\w+)""")]
+    private static partial Regex ReadPattern();
+
+    [GeneratedRegex(@"@(?<kind>\w+)Class(?<head>[^=]*)=\s*(?<name>\w+)\s*:[^\[]*\[(?<keys>[^\]]*)\]")]
     private static partial Regex ClassPattern();
+
+    [GeneratedRegex(@"\bbase\((?<bases>[^)]*)\)")]
+    private static partial Regex BasePattern();
 
     [GeneratedRegex(@"^\s*(?<key>\w+)\(\w+\)\s*:\s*""[^""]*""\s*:\s*(?:""(?<text>[^""]*)""|(?<number>[^\s:]+))?\s*:", RegexOptions.Multiline)]
     private static partial Regex KeyPattern();
 
-    private static Dictionary<string, Dictionary<string, string>> Classes()
+    private static string Root()
     {
         var at = new DirectoryInfo(AppContext.BaseDirectory);
         while (at is not null && !File.Exists(Path.Combine(at.FullName, "Levels.slnx"))) at = at.Parent;
-        var fgd = File.ReadAllText(Path.Combine(at!.FullName, "TrenchBroom", "Levels.fgd"));
+        return at!.FullName;
+    }
 
-        return ClassPattern().Matches(fgd).ToDictionary(
+    // The classes an entity is made of, the keys of each base class it names ahead of its own, so
+    // a key a base declares is read as the class's. A base class is no class of a level and is
+    // left out.
+    private static Dictionary<string, Dictionary<string, string>> Classes()
+    {
+        var fgd = File.ReadAllText(Path.Combine(Root(), "TrenchBroom", "Levels.fgd"));
+        var declared = ClassPattern().Matches(fgd).ToDictionary(
             match => match.Groups["name"].Value,
-            match => KeyPattern().Matches(match.Groups["keys"].Value).ToDictionary(
-                key => key.Groups["key"].Value,
-                key => key.Groups["text"].Success ? key.Groups["text"].Value : key.Groups["number"].Value));
+            match => (Base: match.Groups["kind"].Value == "Base", Match: match));
+
+        Dictionary<string, string> KeysOf(string name)
+        {
+            var match = declared[name].Match;
+            var keys = new Dictionary<string, string>();
+            foreach (Match bases in BasePattern().Matches(match.Groups["head"].Value))
+                foreach (var parent in bases.Groups["bases"].Value.Split(',', StringSplitOptions.TrimEntries))
+                    foreach (var (key, value) in KeysOf(parent)) keys[key] = value;
+            foreach (Match key in KeyPattern().Matches(match.Groups["keys"].Value))
+                keys[key.Groups["key"].Value] = key.Groups["text"].Success ? key.Groups["text"].Value : key.Groups["number"].Value;
+            return keys;
+        }
+
+        return declared.Where(pair => !pair.Value.Base).ToDictionary(pair => pair.Key, pair => KeysOf(pair.Key));
+    }
+
+    [Fact]
+    public void EveryKeyAnAccessorReadsIsDeclaredByAClass()
+    {
+        var read = new SortedSet<string>();
+        foreach (var file in Directory.GetFiles(Path.Combine(Root(), "Levels"), "*.cs"))
+            foreach (var line in File.ReadLines(file).Where(line => !line.TrimStart().StartsWith("//")))
+                foreach (Match match in ReadPattern().Matches(line)) read.Add(match.Groups["key"].Value);
+        read.Add(Level.UnitsPerMeterKey);
+
+        var declared = Classes().Values.SelectMany(keys => keys.Keys).ToHashSet();
+        var missing = read.Where(key => !declared.Contains(key) && !Everywhere.Contains(key)).ToList();
+
+        Assert.True(missing.Count == 0, $"The library reads {string.Join(", ", missing)}, which no class of Levels.fgd declares.");
     }
 
     [Fact]
@@ -117,9 +162,10 @@ public sealed partial class FgdTests
         [LevelLight.SpotClass] = "`LevelEntity.Light`",
         [LevelLight.DirectionalClass] = "`LevelEntity.Light`",
         [LevelTree.Class] = "`LevelEntity.Tree`",
-        ["func_door"] = "`LevelEntity.Travel`, `LevelEntity.Timing`",
-        ["func_button"] = "`LevelEntity.Travel`, `LevelEntity.Timing`",
+        ["func_door"] = "`LevelEntity.Travel`, `LevelEntity.Timing`, `LevelEntity.Outputs`",
+        ["func_button"] = "`LevelEntity.Travel`, `LevelEntity.Timing`, `LevelEntity.Outputs`",
         ["func_rotating"] = "`LevelEntity.Spin`",
+        ["trigger_once"] = "`LevelGeometry.Volume`, `LevelEntity.Outputs`",
     };
 
     private const string TableMark = "<!-- written by FgdTests from Levels.fgd -->";
@@ -127,9 +173,7 @@ public sealed partial class FgdTests
     [Fact]
     public void TrenchBroomsReadmeTablesTheClassesAsTheFgdGivesThem()
     {
-        var at = new DirectoryInfo(AppContext.BaseDirectory);
-        while (at is not null && !File.Exists(Path.Combine(at.FullName, "Levels.slnx"))) at = at.Parent;
-        var path = Path.Combine(at!.FullName, "TrenchBroom", "README.md");
+        var path = Path.Combine(Root(), "TrenchBroom", "README.md");
         var lines = new List<string> { TableMark, "", "| Class | Keys, with their defaults | Read by |", "|---|---|---|" };
         foreach (var (name, keys) in Classes())
         {

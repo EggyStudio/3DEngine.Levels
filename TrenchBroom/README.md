@@ -11,9 +11,13 @@ units a meter a level takes when its `worldspawn` names none (`_units_per_meter`
 tool's 8, 16 and 32 unit grid ends on a meter's quarters. A level is saved in the Valve map format,
 which is the only one offered.
 
-`Levels.fgd` names the classes the module reads, `worldspawn`, `info_player_start`, `func_door`, the
-lights and `tree`, a tree of a species' name and a seed that an engine grows through the species it
-has registered. A `light` is a point light, a `light_spot` a spot and a `light_environment` the sun,
+`Levels.fgd` names the classes the module reads, `worldspawn`, `info_player_start`, the movers
+`func_door`, `func_button` and `func_rotating`, `trigger_once`, the lights and `tree`, a tree of a
+species' name and a seed that an engine grows through the species it has registered. Every class
+but `worldspawn` takes a `targetname` through the base class `Named`, which an output's target
+names, and a door, a button and a trigger declare the events the module's tests send, `OnOpen`,
+`OnClose`, `OnPressed` and `OnTrigger`, each a keyvalue of the target name, the input, its
+parameter, the delay and the times, split by commas. A `light` is a point light, a `light_spot` a spot and a `light_environment` the sun,
 their `_color` in sRGB from 0 to 255 a channel, their `intensity` in lumens for a point or a spot
 and in lux for the sun, and a spot's `_inner_cone` and `_cone` in degrees from its axis. A spot and
 the sun face along the arrow TrenchBroom draws for their `angles`.
@@ -29,11 +33,12 @@ reads it, the table written from the fgd by the tests.
 | Class | Keys, with their defaults | Read by |
 |---|---|---|
 | `worldspawn` | `_units_per_meter` 32, `_sky`, `_ambient` 255 255 255, `_ambient_lux` 0 | `Level.UnitsPerMeter`, `LevelEntity.Ambient` |
-| `info_player_start` | `angle` 0 | `LevelEntity.Placement` |
-| `light` | `_color` 255 255 255, `intensity` 800, `range` 10, `style` 0, `pattern` | `LevelEntity.Light` |
-| `light_spot` | `angles` 0 0 0, `_color` 255 255 255, `intensity` 800, `range` 10, `_inner_cone` 25, `_cone` 30, `style` 0, `pattern` | `LevelEntity.Light` |
-| `light_environment` | `angles` 0 0 0, `_color` 255 255 255, `intensity` 100000, `style` 0, `pattern` | `LevelEntity.Light` |
-| `tree` | `species`, `seed` 0 | `LevelEntity.Tree` |
-| `func_door` | `angle` 0, `lip` 8, `speed` 100, `wait` 3 | `LevelEntity.Travel`, `LevelEntity.Timing` |
-| `func_button` | `angle` 0, `lip` 4, `speed` 40, `wait` 1 | `LevelEntity.Travel`, `LevelEntity.Timing` |
-| `func_rotating` | `speed` 100, `spawnflags` 0 | `LevelEntity.Spin` |
+| `info_player_start` | `targetname`, `angle` 0 | `LevelEntity.Placement` |
+| `light` | `targetname`, `_color` 255 255 255, `intensity` 800, `range` 10, `style` 0, `pattern` | `LevelEntity.Light` |
+| `light_spot` | `targetname`, `angles` 0 0 0, `_color` 255 255 255, `intensity` 800, `range` 10, `_inner_cone` 25, `_cone` 30, `style` 0, `pattern` | `LevelEntity.Light` |
+| `light_environment` | `targetname`, `angles` 0 0 0, `_color` 255 255 255, `intensity` 100000, `style` 0, `pattern` | `LevelEntity.Light` |
+| `tree` | `targetname`, `species`, `seed` 0 | `LevelEntity.Tree` |
+| `func_door` | `targetname`, `angle` 0, `lip` 8, `speed` 100, `wait` 3, `OnOpen`, `OnClose` | `LevelEntity.Travel`, `LevelEntity.Timing`, `LevelEntity.Outputs` |
+| `func_button` | `targetname`, `angle` 0, `lip` 4, `speed` 40, `wait` 1, `OnPressed` | `LevelEntity.Travel`, `LevelEntity.Timing`, `LevelEntity.Outputs` |
+| `func_rotating` | `targetname`, `speed` 100, `spawnflags` 0 | `LevelEntity.Spin` |
+| `trigger_once` | `targetname`, `OnTrigger` | `LevelGeometry.Volume`, `LevelEntity.Outputs` |
