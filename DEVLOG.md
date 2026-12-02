@@ -6,6 +6,13 @@ repository keeps under `.github/assets` and the pictures made while an item was 
 notes written beside them as Markdown files named the same way. A line under Done names the item of
 .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-02
+
+Commits that day
+
+- `4259681` The fgd declares every key the library reads, a name for each class, the events of a
+  door, a button and a trigger, and the trigger class.
+
 ## 2026-11-25
 
 Commits that day

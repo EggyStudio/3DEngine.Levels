@@ -22,6 +22,12 @@ their `_color` in sRGB from 0 to 255 a channel, their `intensity` in lumens for 
 and in lux for the sun, and a spot's `_inner_cone` and `_cone` in degrees from its axis. A spot and
 the sun face along the arrow TrenchBroom draws for their `angles`.
 
+`GameConfig.cfg` tags the four tool materials, `tools/clip`, `tools/nodraw`, `tools/skip` and
+`tools/trigger`, as faces and the brushes of a `trigger` class as brushes, each drawn partly
+transparent, so the editor's view filter shows or hides them and its tag toggles pick them. The
+tests hold the faces' patterns to the tools `LevelTools` names and the brush tag to the classes the
+fgd names.
+
 `examples/room.map` is a room of every class `Levels.fgd` names, written by the module's tests,
 which hold the file to what they write.
 

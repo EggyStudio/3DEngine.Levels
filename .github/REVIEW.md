@@ -1007,3 +1007,11 @@ already send. A `target` key is not declared, since no accessor reads one: an ou
 first of its value's five fields. FgdTests holds every key a call in Levels' sources reads to a
 class of the fgd, and flattens a base class's keys into the classes that name it. The tests pass,
 268.
+
+Item 7 is done in the commit carrying this line. GameConfig.cfg tags the four tool materials as
+faces, matched by material in version 9's name for it, each drawn partly transparent, and the
+brushes of a class `trigger*` as brushes, so the editor's view filter shows or hides them. The
+tests read the faces' patterns against the constants of `LevelTools` and the brush tag against
+every solid class the fgd names that begins with `trigger`. The tags' form is the manual's Tags
+section as of 2026.2, whose own samples still write `texture` where its text says `material`; the
+text is followed. The tags were not opened in TrenchBroom here. The tests pass, 270.
