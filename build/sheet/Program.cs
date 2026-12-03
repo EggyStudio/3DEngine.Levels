@@ -7,8 +7,9 @@ using Levels;
 // material, each light, each other entity's class, name and place, and the lux the lights give the
 // floor.
 //
-//   dotnet run -c Release --project build/sheet -- <level.map> <out.json>
+//   dotnet run -c Release --project build/sheet -- <level.map> <out.json> [patch detail]
 var level = Level.Load(args[0]).Flattened();
+var detail = args.Length > 2 ? int.Parse(args[2]) : LevelGeometry.DefaultPatchDetail;
 var units = level.UnitsPerMeter;
 var meshes = new List<object>();
 var lights = new List<object>();
@@ -16,7 +17,7 @@ var entities = new List<object>();
 level.ReadEntities((index, entity) =>
 {
     var placed = entity.Placement(units);
-    foreach (var mesh in LevelGeometry.Meshes(entity, units, placed.Position))
+    foreach (var mesh in LevelGeometry.Meshes(entity, units, placed.Position, patchDetail: detail))
     {
         var at = mesh.Positions.Select(p => p + placed.Position).ToArray();
         meshes.Add(new

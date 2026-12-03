@@ -50,6 +50,7 @@ class LevelEntity                                        // An entity of a level
 LevelEntity();
 List<KeyValuePair<string, string>> Keys { get; }         // The keyvalues, in the file's order, a key more than once where the file gives it so
 List<LevelBrush> Brushes { get; }                        // The brushes, none for a point entity
+List<LevelPatch> Patches { get; }                        // The Bezier patches, which a file written again lists after the brushes
 string ClassName { get; }                                // The value of its classname key, or an empty string where it has none
 string TargetName { get; }                               // The value of its targetname key, by which another entity's output names it, or an empty string where it has none
 string? this[string key] { get; set; }                   // The first value of a key, or nothing where the entity has no such key
@@ -89,6 +90,40 @@ LevelBrush Wall(LevelPoint from, LevelPoint to, double height, double thickness,
 LevelBrush Ramp(LevelPoint from, LevelPoint to, double width, double rise, string material, double scale = 0.0625);  // A ramp from one point of the ground to another, as wide as given and centered on the line between them, rising from the first point's height by its rise at the second
 LevelBrush Along(LevelPoint from, LevelPoint to);        // The brush, made along X from the file's origin, turned to run from one point of the ground toward another and moved to start at the first, its height raised by the first's
 
+class LevelPatch                                         // A quadratic Bezier patch of a level file, a curved surface made of a grid of control points and one material, the smallest curved surface the format holds, as an arch, a pipe or the edge of a slope is made
+LevelPatch(string material, int width, int height, IEnumerable<LevelPatchPoint> points);  // A patch of a material, from a grid of control points given column by column
+string Material { get; set; }                            // The material, which LevelTools reads as it does a face's
+int Width { get; }                                       // How many columns the grid has
+int Height { get; }                                      // How many rows the grid has
+IReadOnlyList<LevelPatchPoint> Points { get; }           // The control points as the file lists them, column by column
+LevelPatchPoint this[int column, int row] { get; set; }  // One control point of the grid
+
+class LevelGeometry                                      // An entity's brushes as the triangles an engine draws, a mesh a material, and as the convex hulls it collides with, in meters with Y up about a place, and the texel math and the pictures' sizes they are made with
+int DefaultPatchDetail = 8;                              // How many steps each of a patch's 3 by 3 parts is cut into along each side when the host names no level of detail
+int MaxPatchDetail = 64;                                 // The most steps a part of a patch is cut into along a side
+IReadOnlyList<LevelMesh> Meshes(LevelEntity source, double unitsPerMeter, Vector3 origin, ILevelMaterials? materials = null, int patchDetail = 8);  // An entity's brushes as triangles, a mesh each material in the order the faces first name them
+LevelTriangles Collision(LevelEntity source, double unitsPerMeter, Vector3 origin, int patchDetail = 8);  // An entity's faces that collide as one shape of triangles, for a static body, its drawn faces and its clip and nodraw faces, in meters with Y up about a place
+IReadOnlyList<LevelHull> Hulls(LevelEntity source, double unitsPerMeter, Vector3 origin);  // An entity's brushes as convex hulls, a hull each brush with a solid
+double? Hit(IEnumerable<LevelBrush> brushes, LevelPoint from, LevelPoint way, double reach);  // How far along a ray it first meets any of the brushes, or nothing where it meets none within its reach, as Hit reads each
+bool Inside(LevelBrush brush, LevelPoint point);         // Whether a point in the file's units lies inside a brush, behind every one of its faces' planes
+IReadOnlyList<LevelCell> Cells(LevelBrush brush, double cellMeters, double unitsPerMeter);  // The cells of a grid in meters with Y up a brush fills, each where its middle lies inside the brush, with the material most of its outer sides are covered by, in order along X, then Y, then Z
+IReadOnlyList<LevelCell> Cells(LevelEntity source, double cellMeters, double unitsPerMeter, int patchDetail = 8);  // The cells of a grid in meters with Y up an entity's brushes fill, as Cells gives each brush's, a cell two brushes fill taking the first brush's in the entity's order, in order along X, then Y, then Z
+IReadOnlyList<LevelBrush> Brushes(IEnumerable<LevelCell> cells, double cellMeters, double unitsPerMeter);  // Boxes that fill the cells given, cells of one material made into as few as a stated greedy order gives, so a tool that builds a level of blocks saves it as brushes
+IReadOnlyList<LevelHull> Volume(LevelEntity source, double unitsPerMeter, Vector3 origin);  // An entity's volume, a convex hull for each of its brushes whatever their material, as a trigger's brushes of Trigger are, in meters with Y up about a place
+bool InsideVolume(LevelEntity source, Vector3 at, double unitsPerMeter);  // Whether a place in meters with Y up about the level's origin stands inside any of an entity's brushes, as Inside says of each, so every engine fires a trigger alike
+LevelTriangles Triangles(IReadOnlyList<LevelMesh> meshes);  // An entity's meshes as one shape of triangles, for a static body
+Vector2 Texel(LevelFace face, LevelPoint point, double width, double height);  // Where a point of a face falls on its material, its texel along each axis, scaled and moved, over the texels its picture spans each way
+(int Width, int Height)? PictureSize(ReadOnlySpan<byte> bytes);  // A PNG's or a JPEG's width and height from its header, or nothing for other bytes
+LevelMesh Tessellate(LevelPatch patch, double unitsPerMeter, Vector3 origin, int detail = 8);  // A patch as triangles, its surface sampled on a grid of the detail asked for, in meters with Y up about a place, the texture coordinates and the normals as the surface gives them
+IReadOnlyList<LevelPortal> Portals(IEnumerable<LevelCell> filled, LevelCellIndex low, LevelCellIndex high);  // The faces two open cells of a grid share, each a way a reader passes from one cell to the next, in order of the lesser cell along X, then Y, then Z, and for one cell along X, then Y, then Z
+IReadOnlyList<LevelCellIndex> Visible(IEnumerable<LevelCell> filled, LevelCellIndex low, LevelCellIndex high, LevelCellIndex from);  // The open cells one open cell sees, those a straight line from its middle to theirs reaches through open cells alone, in order along X, then Y, then Z
+
+record struct LevelPatchPoint                            // A control point of a Bezier patch, where it stands in the file's units with Z up and where it falls on the patch's material
+LevelPatchPoint(LevelPoint Position, double U, double V);
+LevelPoint Position { get; init; }                       // The point, in the file's units
+double U { get; init; }                                  // Along the picture, in repeats of it
+double V { get; init; }                                  // Down the picture, in repeats of it
+
 record LevelFace                                         // A face of a brush in a level file, the plane through three points and the material the face is drawn with, mapped onto it along two axes of the world, as the Valve 220 map format writes it
 LevelFace(LevelPoint First, LevelPoint Second, LevelPoint Third, string Material, LevelPoint UAxis, double UOffset, LevelPoint VAxis, double VOffset, double Rotation, double ScaleU, double ScaleV);
 LevelPoint First { get; init; }                          // The plane's first point
@@ -124,23 +159,6 @@ record struct LevelPlacement                             // Where a level's enti
 LevelPlacement(Vector3 Position, Quaternion Rotation);
 Vector3 Position { get; init; }                          // The place, in meters with Y up
 Quaternion Rotation { get; init; }                       // The turn, which takes minus Z to the way the entity faces
-
-class LevelGeometry                                      // An entity's brushes as the triangles an engine draws, a mesh a material, and as the convex hulls it collides with, in meters with Y up about a place, and the texel math and the pictures' sizes they are made with
-IReadOnlyList<LevelMesh> Meshes(LevelEntity source, double unitsPerMeter, Vector3 origin, ILevelMaterials? materials = null);  // An entity's brushes as triangles, a mesh each material in the order the faces first name them
-LevelTriangles Collision(LevelEntity source, double unitsPerMeter, Vector3 origin);  // An entity's faces that collide as one shape of triangles, for a static body, its drawn faces and its clip and nodraw faces, in meters with Y up about a place
-IReadOnlyList<LevelHull> Hulls(LevelEntity source, double unitsPerMeter, Vector3 origin);  // An entity's brushes as convex hulls, a hull each brush with a solid
-double? Hit(IEnumerable<LevelBrush> brushes, LevelPoint from, LevelPoint way, double reach);  // How far along a ray it first meets any of the brushes, or nothing where it meets none within its reach, as Hit reads each
-bool Inside(LevelBrush brush, LevelPoint point);         // Whether a point in the file's units lies inside a brush, behind every one of its faces' planes
-IReadOnlyList<LevelCell> Cells(LevelBrush brush, double cellMeters, double unitsPerMeter);  // The cells of a grid in meters with Y up a brush fills, each where its middle lies inside the brush, with the material most of its outer sides are covered by, in order along X, then Y, then Z
-IReadOnlyList<LevelCell> Cells(LevelEntity source, double cellMeters, double unitsPerMeter);  // The cells of a grid in meters with Y up an entity's brushes fill, as Cells gives each brush's, a cell two brushes fill taking the first brush's in the entity's order, in order along X, then Y, then Z
-IReadOnlyList<LevelBrush> Brushes(IEnumerable<LevelCell> cells, double cellMeters, double unitsPerMeter);  // Boxes that fill the cells given, cells of one material made into as few as a stated greedy order gives, so a tool that builds a level of blocks saves it as brushes
-IReadOnlyList<LevelHull> Volume(LevelEntity source, double unitsPerMeter, Vector3 origin);  // An entity's volume, a convex hull for each of its brushes whatever their material, as a trigger's brushes of Trigger are, in meters with Y up about a place
-bool InsideVolume(LevelEntity source, Vector3 at, double unitsPerMeter);  // Whether a place in meters with Y up about the level's origin stands inside any of an entity's brushes, as Inside says of each, so every engine fires a trigger alike
-LevelTriangles Triangles(IReadOnlyList<LevelMesh> meshes);  // An entity's meshes as one shape of triangles, for a static body
-Vector2 Texel(LevelFace face, LevelPoint point, double width, double height);  // Where a point of a face falls on its material, its texel along each axis, scaled and moved, over the texels its picture spans each way
-(int Width, int Height)? PictureSize(ReadOnlySpan<byte> bytes);  // A PNG's or a JPEG's width and height from its header, or nothing for other bytes
-IReadOnlyList<LevelPortal> Portals(IEnumerable<LevelCell> filled, LevelCellIndex low, LevelCellIndex high);  // The faces two open cells of a grid share, each a way a reader passes from one cell to the next, in order of the lesser cell along X, then Y, then Z, and for one cell along X, then Y, then Z
-IReadOnlyList<LevelCellIndex> Visible(IEnumerable<LevelCell> filled, LevelCellIndex low, LevelCellIndex high, LevelCellIndex from);  // The open cells one open cell sees, those a straight line from its middle to theirs reaches through open cells alone, in order along X, then Y, then Z
 
 record LevelMesh                                         // One material's share of an entity's brushes as triangles, in meters with Y up about a place, which an engine builds a mesh of to draw with the material of the same name
 LevelMesh(string Material, Vector3[] Positions, Vector3[] Normals, Vector2[] Uvs, uint[] Indices);

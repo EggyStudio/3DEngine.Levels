@@ -122,6 +122,20 @@ this module comes third, after Modeling, on Modeling.
     One commit. Curved surfaces beyond brushes and the entity classes a level needs beyond lights,
     movers and triggers are questions put above this review before any item.
 
+10. **Bezier patches.** Chosen on 2026-12-03 from three ways put as a selection. The level format
+    carries quadratic Bezier patches beside its brushes, the smallest curved surface a brush format
+    can hold, for arches, pipes and terrain edges; the format gives a patch its control grid and its
+    material, the library tessellates it to a mesh at a level of detail the host asks for, and the
+    sight and the corner rule take the tessellated faces. A test level with an arch and a pipe, the
+    format's page and the README's passage with a picture of the tessellated patch.
+
+11. **Spawn points and sound volumes.** Chosen on 2026-12-03 from four entity classes put as a
+    selection, two taken. A spawn point with a facing, for players and items, as the first entity
+    every game needs; and a volume carrying an Acoustics room or ambience, which the Acoustics
+    module reads by the volume's name and the host binds. Placed meshes and a generic key-value
+    entity were not taken. The format's page and the README name both, with a test level carrying
+    each.
+
 ## Verdicts
 
 None yet.
@@ -1045,3 +1059,24 @@ not keep the sign of a zero, which no texel shows; the test says so and leaves t
 for the review's word if it should write -0. The math stays in doubles where the editor's is in
 floats, so a texel differs from the editor's by the float's last places, which the tests allow for.
 The tests pass, 296.
+
+Item 10 is done in the commit carrying this line. A `patchDef2` of a brush entity is read as a
+`LevelPatch`, a grid of control points of an odd number of columns and rows from three, listed
+column by column, and written again to the same text beside the brushes' own numbering.
+`LevelGeometry.Tessellate` cuts it to a mesh at the detail the host asks for, 8 steps a 3 by 3 part
+where none is given and 64 at the most, the parts' shared edges one row of vertices so no crack
+opens, the normals from the surface's slope at each vertex so a seam and the top of an arch shade as
+one surface. `Meshes`, `Collision` and `Cells` take a `patchDetail`, and the cells a patch's
+triangles touch are filled with the patch's material, so the sight and the corner rule take them as
+any brush's. `Level.Check` and `Flattened` know patches, and a `patchDef3` is a fault that says why.
+`TrenchBroom/examples/patches.map` is an arch and a pipe over a floor, and the picture of the two at
+a detail of 1, 2 and 8 is in the README, made by `build/sheet/patches.sh`. Three things are
+unconfirmed or open. The grammar is the Quake 3 map format's read from memory and the editor was not
+opened, so the module reads what the format's description says and an editor's file may differ in a
+detail. The file does not say which side of a patch is its front, so the module has its own rule, the column
+direction crossed with the row direction, recorded in `LevelPatch`'s remarks and the README. And
+`GameConfig.cfg` offers the Valve format alone and the writer writes `// Format: Valve`, where
+TrenchBroom edits patches only in its Quake3 (Valve) format, so a patch in this module's example is
+read here and may not be editable there; whether the config offers Quake3 (Valve) as well is the
+owner's to decide, and neither is changed here. A hull and a volume ignore patches, which enclose
+nothing. The tests pass, 332.

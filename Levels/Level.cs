@@ -79,7 +79,9 @@ public sealed partial class Level
     /// <remarks>
     /// A problem is what a reader of the module refuses: the world's units a meter, an origin, an
     /// angle or angles, a light's color, strength, range and cones, a tree's seed and an output
-    /// that do not read, one problem a key, and a brush whose planes close no solid. A material the
+    /// that do not read, one problem a key, a brush whose planes close no solid and a patch with a
+    /// control point that is not a number, numbered after the brushes as the written file numbers
+    /// it. A material the
     /// engine gives no picture for is named once, at the first brush that has it, since its faces
     /// repeat once a meter where the level may have meant a picture.
     /// </remarks>
@@ -125,6 +127,15 @@ public sealed partial class Level
                     problems.Add(new LevelProblem(index, null, b,
                         $"The brush's material {face.Material} has no picture the engine gives, so its faces repeat once a meter."));
                 }
+            }
+
+            // A patch is numbered after the brushes, as the file's comments number it.
+            for (var p = 0; p < entity.Patches.Count; p++)
+            {
+                var patch = entity.Patches[p];
+                if (patch.Points.Any(point => !double.IsFinite(point.Position.X) || !double.IsFinite(point.Position.Y)
+                        || !double.IsFinite(point.Position.Z) || !double.IsFinite(point.U) || !double.IsFinite(point.V)))
+                    problems.Add(new LevelProblem(index, null, entity.Brushes.Count + p, "The patch has a control point with a number that is not finite."));
             }
         }
 
@@ -200,7 +211,11 @@ public sealed partial class Level
         if (World is { } own)
         {
             world.Keys.AddRange(own.Keys);
-            if (own["_tb_layer_omit_from_export"] != "1") world.Brushes.AddRange(own.Brushes);
+            if (own["_tb_layer_omit_from_export"] != "1")
+            {
+                world.Brushes.AddRange(own.Brushes);
+                world.Patches.AddRange(own.Patches);
+            }
         }
         else
         {
@@ -211,11 +226,15 @@ public sealed partial class Level
         {
             if (entity == World) flat.Entities.Add(world);
             else if (Omitted(entity)) continue;
-            else if (Is(entity, "_tb_layer") || Is(entity, "_tb_group")) world.Brushes.AddRange(entity.Brushes);
+            else if (Is(entity, "_tb_layer") || Is(entity, "_tb_group"))
+            {
+                world.Brushes.AddRange(entity.Brushes);
+                world.Patches.AddRange(entity.Patches);
+            }
             else flat.Entities.Add(entity);
         }
 
-        if (World is null && world.Brushes.Count > 0) flat.Entities.Insert(0, world);
+        if (World is null && world.IsShape) flat.Entities.Insert(0, world);
         return flat;
     }
 

@@ -13,7 +13,7 @@ public sealed class ExampleLevelTests
 {
     private const string Path = "TrenchBroom/examples/room.map";
 
-    private static string Root
+    internal static string Root
     {
         get
         {

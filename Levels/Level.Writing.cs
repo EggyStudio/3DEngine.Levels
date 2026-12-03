@@ -11,6 +11,10 @@ public sealed partial class Level
     /// <summary>
     /// The level as map text in the Valve 220 format, as TrenchBroom lays it out.
     /// </summary>
+    /// <remarks>
+    /// A patch is written after its entity's brushes, as a patchDef2 in a brace of its own, so a
+    /// file whose patches stood between its brushes reads back with them after.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">The level holds what map text cannot, a key or a
     /// value ending in a backslash, a material that is not one word of the format, a number that is
     /// not finite or a game of more than one line, so the text would read back as another
@@ -33,10 +37,39 @@ public sealed partial class Level
                 text.Append("}\n");
             }
 
+            // A patch is a brush of its own in the file, numbered after the brushes.
+            for (var p = 0; p < entity.Patches.Count; p++)
+            {
+                text.Append("// brush ").Append(entity.Brushes.Count + p).Append("\n{\n");
+                Patch(text, entity.Patches[p]);
+                text.Append("}\n");
+            }
+
             text.Append("}\n");
         }
 
         return text.ToString();
+    }
+
+    // The patch as Quake 3's format lays it out, each column of points a line.
+    private static void Patch(StringBuilder text, LevelPatch patch)
+    {
+        text.Append("patchDef2\n{\n").Append(patch.Material).Append('\n');
+        text.Append("( ").Append(patch.Width).Append(' ').Append(patch.Height).Append(" 0 0 0 )\n(\n");
+        for (var column = 0; column < patch.Width; column++)
+        {
+            text.Append("( ");
+            for (var row = 0; row < patch.Height; row++)
+            {
+                var point = patch[column, row];
+                text.Append("( ").Append(point.Position).Append(' ').Append(LevelPoint.Number(point.U)).Append(' ')
+                    .Append(LevelPoint.Number(point.V)).Append(" ) ");
+            }
+
+            text.Append(")\n");
+        }
+
+        text.Append(")\n}\n");
     }
 
     private static void Line(StringBuilder text, LevelFace face)
@@ -80,6 +113,17 @@ public sealed partial class Level
                     face.ScaleU, face.ScaleV,
                 ];
                 if (!numbers.All(double.IsFinite))
+                    throw new InvalidOperationException($"{where} has a number that is not finite, which map text cannot read.");
+            }
+
+            for (var p = 0; p < Entities[e].Patches.Count; p++)
+            {
+                var patch = Entities[e].Patches[p];
+                var where = $"The level's entity {e}, patch {p}";
+                if (patch.Material.Length == 0 || patch.Material.StartsWith("//", StringComparison.Ordinal)
+                    || patch.Material.Any(c => char.IsWhiteSpace(c) || c is '"' or '(' or ')' or '[' or ']' or '{' or '}'))
+                    throw new InvalidOperationException($"{where} has the material \"{patch.Material}\", which is not one word of map text.");
+                if (patch.Points.Any(point => !new[] { point.Position.X, point.Position.Y, point.Position.Z, point.U, point.V }.All(double.IsFinite)))
                     throw new InvalidOperationException($"{where} has a number that is not finite, which map text cannot read.");
             }
         }

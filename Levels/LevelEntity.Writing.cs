@@ -47,8 +47,8 @@ public sealed partial class LevelEntity
             this["origin"] = Text(LevelPoint.FromMeters(placement.Position, unitsPerMeter));
 
         if (!turned) return;
-        if (Brushes.Count > 0)
-            throw new ArgumentException("A brush entity stands unturned, its brushes where the file puts them; turn the brushes.", nameof(placement));
+        if (IsShape)
+            throw new ArgumentException("A brush entity stands unturned, its brushes and patches where the file puts them; turn them.", nameof(placement));
         var (pitch, yaw, roll) = Angles(placement.Rotation);
         Turn(pitch, yaw, roll);
     }

@@ -8,8 +8,8 @@ public static partial class LevelGeometry
     /// Y, then Z.
     /// </summary>
     /// <param name="filled">The cells a level's brushes fill, as
-    /// <see cref="Cells(LevelEntity, double, double)"/> gives them, a cell given twice counting
-    /// once.</param>
+    /// <see cref="Cells(LevelEntity, double, double, int)"/> gives them, a cell given twice
+    /// counting once.</param>
     /// <param name="low">The least index along each axis of the cells looked at, inclusive.</param>
     /// <param name="high">The greatest index along each axis of the cells looked at,
     /// inclusive.</param>

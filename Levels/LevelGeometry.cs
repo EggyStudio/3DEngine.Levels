@@ -36,9 +36,15 @@ public static partial class LevelGeometry
     /// for a brush entity.</param>
     /// <param name="materials">The engine's pictures, each material's size in texels, the level's
     /// units a meter where none is given.</param>
-    /// <returns>The meshes, none for an entity with no brushes.</returns>
-    public static IReadOnlyList<LevelMesh> Meshes(LevelEntity source, double unitsPerMeter, Vector3 origin, ILevelMaterials? materials = null) =>
-        Build(source, unitsPerMeter, origin, materials, LevelTools.Drawn);
+    /// <param name="patchDetail">How many steps each part of a patch is cut into along a side,
+    /// <see cref="Tessellate"/> says.</param>
+    /// <returns>The meshes, none for an entity with no brushes and no patches.</returns>
+    /// <remarks>
+    /// The entity's patches are tessellated after its brushes, each into the mesh of its material,
+    /// so a patch of a material a brush is drawn with shares that brush's mesh.
+    /// </remarks>
+    public static IReadOnlyList<LevelMesh> Meshes(LevelEntity source, double unitsPerMeter, Vector3 origin, ILevelMaterials? materials = null, int patchDetail = DefaultPatchDetail) =>
+        Build(source, unitsPerMeter, origin, materials, LevelTools.Drawn, patchDetail);
 
     /// <summary>
     /// An entity's faces that collide as one shape of triangles, for a static body, its drawn faces
@@ -47,16 +53,18 @@ public static partial class LevelGeometry
     /// <param name="source">The entity, the world's brushes or a brush entity's.</param>
     /// <param name="unitsPerMeter">How many of the file's units make a meter.</param>
     /// <param name="origin">The place in meters the corners are given about.</param>
+    /// <param name="patchDetail">How many steps each part of a patch is cut into along a
+    /// side.</param>
     /// <remarks>
     /// <see cref="Triangles"/> of <see cref="Meshes"/> holds the drawn faces alone, so a clip brush
     /// collides through this and not through that; trigger and skip faces collide with neither
     /// (<see cref="LevelTools"/>).
     /// </remarks>
-    public static LevelTriangles Collision(LevelEntity source, double unitsPerMeter, Vector3 origin) =>
-        Triangles(Build(source, unitsPerMeter, origin, null, LevelTools.Collides));
+    public static LevelTriangles Collision(LevelEntity source, double unitsPerMeter, Vector3 origin, int patchDetail = DefaultPatchDetail) =>
+        Triangles(Build(source, unitsPerMeter, origin, null, LevelTools.Collides, patchDetail));
 
     // The faces a rule keeps, as triangles a mesh a material.
-    private static IReadOnlyList<LevelMesh> Build(LevelEntity source, double unitsPerMeter, Vector3 origin, ILevelMaterials? materials, Func<string, bool> keep)
+    private static IReadOnlyList<LevelMesh> Build(LevelEntity source, double unitsPerMeter, Vector3 origin, ILevelMaterials? materials, Func<string, bool> keep, int patchDetail)
     {
         ArgumentNullException.ThrowIfNull(source);
         var built = new Dictionary<string, (List<Vector3> Positions, List<Vector3> Normals, List<Vector2> Uvs, List<uint> Indices)>(StringComparer.Ordinal);
@@ -100,6 +108,23 @@ public static partial class LevelGeometry
             }
         }
 
+        foreach (var patch in source.Patches)
+        {
+            if (!keep(patch.Material)) continue;
+            var tessellated = Tessellate(patch, unitsPerMeter, origin, patchDetail);
+            if (!built.TryGetValue(patch.Material, out var mesh))
+            {
+                built[patch.Material] = mesh = ([], [], [], []);
+                order.Add(patch.Material);
+            }
+
+            var first = (uint)mesh.Positions.Count;
+            mesh.Positions.AddRange(tessellated.Positions);
+            mesh.Normals.AddRange(tessellated.Normals);
+            mesh.Uvs.AddRange(tessellated.Uvs);
+            mesh.Indices.AddRange(tessellated.Indices.Select(index => first + index));
+        }
+
         return [.. order.Select(material => built[material]).Select((mesh, at) =>
             new LevelMesh(order[at], [.. mesh.Positions], [.. mesh.Normals], [.. mesh.Uvs], [.. mesh.Indices]))];
     }
@@ -109,6 +134,10 @@ public static partial class LevelGeometry
     /// <param name="unitsPerMeter">How many of the file's units make a meter.</param>
     /// <param name="origin">The place in meters the corners are given about.</param>
     /// <returns>The hulls, a brush whose planes enclose nothing left out.</returns>
+    /// <remarks>
+    /// A patch is a surface and encloses nothing, so it has no hull. <see cref="Collision"/> gives
+    /// an entity's patches as triangles.
+    /// </remarks>
     public static IReadOnlyList<LevelHull> Hulls(LevelEntity source, double unitsPerMeter, Vector3 origin)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -285,14 +314,31 @@ public static partial class LevelGeometry
     /// <param name="source">The entity, the world's brushes or a brush entity's.</param>
     /// <param name="cellMeters">A cell's size in meters along each axis.</param>
     /// <param name="unitsPerMeter">How many of the file's units make a meter.</param>
+    /// <param name="patchDetail">How many steps each part of a patch is cut into along a side
+    /// before its triangles are laid on the grid.</param>
+    /// <remarks>
+    /// A patch fills each cell its tessellated triangles touch, a touch of a side counting, with
+    /// the patch's material, after the brushes, so a cell a brush fills keeps the brush's. A cell
+    /// the surface only grazes is filled, so the sight stops at a patch where it would pass a
+    /// cell's corner (<see cref="Visible"/>), and a patch's hollow, as a pipe's, stays open.
+    /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The cell's size or the units a meter is not
-    /// above zero.</exception>
-    public static IReadOnlyList<LevelCell> Cells(LevelEntity source, double cellMeters, double unitsPerMeter)
+    /// above zero, or the detail is outside what <see cref="Tessellate"/> takes.</exception>
+    public static IReadOnlyList<LevelCell> Cells(LevelEntity source, double cellMeters, double unitsPerMeter, int patchDetail = DefaultPatchDetail)
     {
         ArgumentNullException.ThrowIfNull(source);
         var taken = new Dictionary<(int, int, int), LevelCell>();
         foreach (var brush in source.Brushes)
         foreach (var cell in Cells(brush, cellMeters, unitsPerMeter))
+            taken.TryAdd((cell.X, cell.Y, cell.Z), cell);
+        if (source.Patches.Count > 0)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellMeters);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(unitsPerMeter);
+        }
+
+        foreach (var patch in source.Patches)
+        foreach (var cell in PatchCells(patch, cellMeters, unitsPerMeter, patchDetail))
             taken.TryAdd((cell.X, cell.Y, cell.Z), cell);
         return [.. taken.OrderBy(pair => pair.Key).Select(pair => pair.Value)];
     }
@@ -303,15 +349,16 @@ public static partial class LevelGeometry
     /// </summary>
     /// <param name="cells">The cells, a cell given twice taking the first one's material.</param>
     /// <param name="cellMeters">A cell's size in meters along each axis, as
-    /// <see cref="Cells(LevelEntity, double, double)"/> takes it.</param>
+    /// <see cref="Cells(LevelEntity, double, double, int)"/> takes it.</param>
     /// <param name="unitsPerMeter">How many of the file's units make a meter.</param>
     /// <returns>The boxes, each of one material on every face, mapped as a new face is.</returns>
     /// <remarks>
     /// The cells are taken in order of their material, then up, then along Z, then along X, and
     /// each cell no box holds yet starts one, grown along X as far as the cells of its material
     /// run, then along Z as far as whole rows of them run, then up as far as whole layers do. The
-    /// boxes stand on the cells' sides, so <see cref="Cells(LevelEntity, double, double)"/> of an
-    /// entity of them gives the cells back.
+    /// boxes stand on the cells' sides, so
+    /// <see cref="Cells(LevelEntity, double, double, int)"/> of an entity of them gives the cells
+    /// back.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The cell's size or the units a meter is not
     /// above zero.</exception>
@@ -364,7 +411,8 @@ public static partial class LevelGeometry
     /// <param name="origin">The place in meters the corners are given about.</param>
     /// <remarks>
     /// <see cref="Hulls"/> leaves a brush with no face that collides out, since it makes no body;
-    /// this keeps it, for an engine that tests what enters the volume.
+    /// this keeps it, for an engine that tests what enters the volume. A patch encloses nothing and
+    /// is no part of a volume.
     /// </remarks>
     public static IReadOnlyList<LevelHull> Volume(LevelEntity source, double unitsPerMeter, Vector3 origin)
     {
@@ -380,6 +428,7 @@ public static partial class LevelGeometry
     /// <param name="source">The entity.</param>
     /// <param name="at">The place, in meters with Y up about the level's origin.</param>
     /// <param name="unitsPerMeter">How many of the file's units make a meter.</param>
+    /// <remarks>A patch encloses nothing, so no place stands inside one.</remarks>
     public static bool InsideVolume(LevelEntity source, Vector3 at, double unitsPerMeter)
     {
         ArgumentNullException.ThrowIfNull(source);

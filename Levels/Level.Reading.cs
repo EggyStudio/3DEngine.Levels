@@ -72,7 +72,11 @@ public sealed partial class Level
             if (reader.Is(token, '}')) return entity;
             if (reader.Is(token, '{'))
             {
-                entity.Brushes.Add(ReadBrush(reader));
+                var head = reader.Peek();
+                if (head is { } word && reader.IsWord(word, "patchDef2")) entity.Patches.Add(ReadPatch(reader));
+                else if (head is { } other && reader.IsWord(other, "patchDef3"))
+                    throw reader.Fault(other, "a patchDef2 is the patch the module reads, where this is a patchDef3, whose grid carries its own subdivision");
+                else entity.Brushes.Add(ReadBrush(reader));
                 continue;
             }
 
@@ -93,6 +97,47 @@ public sealed partial class Level
             if (!reader.Is(token, '(')) throw reader.Fault(token, $"a face's first point or the brush's closing brace is meant, where it reads {reader.Text(token)}");
             brush.Faces.Add(ReadFace(reader, token.Line));
         }
+    }
+
+    // A patch as Quake 3's format writes it, patchDef2, a brace, the material, its grid's width,
+    // its height and three numbers the module does not use, then the columns each in parentheses,
+    // a point each in parentheses holding x, y, z, u and v.
+    private static LevelPatch ReadPatch(Reader reader)
+    {
+        reader.Next();
+        Expect(reader, '{', "the patch's opening brace");
+        var material = reader.Next() ?? throw reader.Fault(null, "the file ends before a patch's material");
+        if (reader.Is(material, '{') || reader.Is(material, '}') || reader.Is(material, '(') || reader.Is(material, '[') || material.Length == 0)
+            throw reader.Fault(material, $"a patch's material is meant, where it reads {reader.Text(material)}");
+        var name = reader.Material(material);
+
+        Expect(reader, '(', "the patch's size");
+        var (width, height) = (reader.Size("a patch's width"), reader.Size("a patch's height"));
+        for (var i = 0; i < 3; i++) reader.Number("a patch's contents, flags or value");
+        Expect(reader, ')', "the patch's size's closing parenthesis");
+        if (!LevelPatch.Sized(width) || !LevelPatch.Sized(height))
+            throw reader.Fault(null, $"a patch's grid is {width} by {height}, where each side is an odd number of at least three");
+
+        var points = new List<LevelPatchPoint>();
+        Expect(reader, '(', "the patch's points");
+        for (var column = 0; column < width; column++)
+        {
+            Expect(reader, '(', "a patch's column");
+            for (var row = 0; row < height; row++)
+            {
+                Expect(reader, '(', "a patch's point");
+                var position = new LevelPoint(reader.Number("a point's x"), reader.Number("a point's y"), reader.Number("a point's z"));
+                points.Add(new LevelPatchPoint(position, reader.Number("a point's u"), reader.Number("a point's v")));
+                Expect(reader, ')', "a point's closing parenthesis");
+            }
+
+            Expect(reader, ')', "a column's closing parenthesis");
+        }
+
+        Expect(reader, ')', "the patch's points' closing parenthesis");
+        Expect(reader, '}', "the patch's closing brace");
+        Expect(reader, '}', "the closing brace of the brush the patch stands in");
+        return new LevelPatch(name, width, height, points);
     }
 
     private static LevelFace ReadFace(Reader reader, int line)
@@ -233,6 +278,10 @@ public sealed partial class Level
         /// <summary>Whether a token is one of the format's marks, unquoted.</summary>
         public bool Is(Token token, char mark) => !token.Quoted && token.Length == 1 && Char(token.Start) == mark;
 
+        /// <summary>Whether a token is an unquoted word, as the patch's keyword is.</summary>
+        public bool IsWord(Token token, string word) =>
+            !token.Quoted && Span(token.Start, token.Length).SequenceEqual(word);
+
         /// <summary>A token's text, made as a string.</summary>
         public string Text(Token token) => token.Unescaped ?? new string(Span(token.Start, token.Length));
 
@@ -255,6 +304,16 @@ public sealed partial class Level
                 || !double.IsFinite(value))
                 throw Fault(token, $"{what} is meant as a number, where it reads {(token is { } t ? Text(t) : "the file's end")}");
             return value;
+        }
+
+        // A whole number of zero or more that a patch's grid is sized by, kept below a million so a
+        // size read from a hostile file is never one a loop of its own is made to run.
+        public int Size(string what)
+        {
+            var value = Number(what);
+            return value is >= 0 and < 1e6 && value == Math.Floor(value)
+                ? (int)value
+                : throw Fault(null, $"{what} is meant as a whole number below a million, where it reads {value}");
         }
 
         public FormatException Fault(Token? token, string said) =>

@@ -27,6 +27,16 @@ public sealed partial class LevelEntity
     /// <summary>The brushes, none for a point entity.</summary>
     public List<LevelBrush> Brushes { get; } = [];
 
+    /// <summary>The Bezier patches, which a file written again lists after the brushes.</summary>
+    /// <remarks>
+    /// A patch is a surface and not a solid, so it makes no <see cref="LevelHull"/> and holds no
+    /// point inside it, and an entity with patches is a brush entity as one with brushes is.
+    /// </remarks>
+    public List<LevelPatch> Patches { get; } = [];
+
+    // Whether the entity is a part of the level, made of brushes or patches, and not a point.
+    internal bool IsShape => Brushes.Count > 0 || Patches.Count > 0;
+
     /// <summary>
     /// The value of its <c>classname</c> key, or an empty string where it has none.
     /// </summary>

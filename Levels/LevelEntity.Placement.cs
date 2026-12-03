@@ -53,9 +53,10 @@ public sealed partial class LevelEntity
     /// down, as the Quake format has it.
     /// </para>
     /// <para>
-    /// A brush entity stands unturned, since its brushes are where the file puts them whatever its
-    /// angles, at its <c>origin</c> where it has one, which a door turns about, and at the middle
-    /// of the box round its brushes otherwise. The <c>worldspawn</c> stands at the level's origin.
+    /// A brush entity stands unturned, since its brushes and patches are where the file puts them
+    /// whatever its angles, at its <c>origin</c> where it has one, which a door turns about, and at
+    /// the middle of the box around them otherwise. The <c>worldspawn</c> stands at the level's
+    /// origin.
     /// </para>
     /// </remarks>
     /// <exception cref="FormatException">The <c>origin</c>, <c>angle</c> or <c>angles</c> is not
@@ -65,9 +66,9 @@ public sealed partial class LevelEntity
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(unitsPerMeter);
         var position = Point("origin") is { } origin ? origin.Meters(unitsPerMeter)
-            : Brushes.Count > 0 && ClassName != "worldspawn" ? Middle(unitsPerMeter)
+            : IsShape && ClassName != "worldspawn" ? Middle(unitsPerMeter)
             : Vector3.Zero;
-        return new LevelPlacement(position, Brushes.Count > 0 ? Quaternion.Identity : Turn());
+        return new LevelPlacement(position, IsShape ? Quaternion.Identity : Turn());
     }
 
     /// <summary>
@@ -90,11 +91,12 @@ public sealed partial class LevelEntity
         return turned * Quaternion.CreateFromAxisAngle(Vector3.UnitY, -MathF.PI / 2);
     }
 
-    /// <summary>The middle of the box round the entity's brushes, in meters.</summary>
+    /// <summary>The middle of the box around the entity's brushes and patches, in meters.</summary>
     private Vector3 Middle(double unitsPerMeter)
     {
         var corners = Brushes.SelectMany(brush => brush.Polygons()).OfType<LevelPoint[]>()
-            .SelectMany(polygon => polygon).ToList();
+            .SelectMany(polygon => polygon)
+            .Concat(Patches.SelectMany(patch => patch.Points).Select(point => point.Position)).ToList();
         if (corners.Count == 0) return Vector3.Zero;
         var low = new LevelPoint(corners.Min(p => p.X), corners.Min(p => p.Y), corners.Min(p => p.Z));
         var high = new LevelPoint(corners.Max(p => p.X), corners.Max(p => p.Y), corners.Max(p => p.Z));

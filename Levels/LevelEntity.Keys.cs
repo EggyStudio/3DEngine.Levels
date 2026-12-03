@@ -26,7 +26,7 @@ public sealed partial class LevelEntity
     {
         ArgumentNullException.ThrowIfNull(text);
         var level = Level.Parse("{\n" + text + "\n}\n", "the keys");
-        if (level.Entities is not [{ Brushes.Count: 0 } only])
+        if (level.Entities is not [{ Brushes.Count: 0, Patches.Count: 0 } only])
             throw new FormatException("The keys hold a brush or an entity, where keyvalue lines are meant.");
         return only.Keys;
     }

@@ -31,6 +31,35 @@ fgd names.
 `examples/room.map` is a room of every class `Levels.fgd` names, written by the module's tests,
 which hold the file to what they write.
 
+A brush entity holds Bezier patches beside its brushes, each written inside a brace of its own as
+
+```
+{
+patchDef2
+{
+proto/stairs
+( 3 3 0 0 0 )
+(
+( ( -128 -16 0 0 0 ) ( -80 -16 192 0 1 ) ( -32 -16 0 0 2 ) )
+( ( -128 0 0 1 0 ) ( -80 0 192 1 1 ) ( -32 0 0 1 2 ) )
+( ( -128 16 0 2 0 ) ( -80 16 192 2 1 ) ( -32 16 0 2 2 ) )
+)
+}
+}
+```
+
+a material, the grid's columns and rows, then each column's points as the file's x, y and z and the
+point's u and v in picture repeats. Each side is an odd number from three, and one patch holds one
+3 by 3 part for each two columns and two rows, so a long pipe is one patch. The module reads
+`patchDef2` and takes a `patchDef3`, whose grid carries its own subdivision, as a fault. It cuts a
+patch into triangles at a detail the host asks for, `LevelGeometry.Tessellate`, and the front of a
+patch is the side its column direction crossed with its row direction points to. The grammar is
+the Quake 3 map format's, read from that format's description and not from the editor, which was
+not opened for it.
+
+`examples/patches.map` is a floor with an arch and a pipe, each a patch, written by the module's
+tests, which hold the file to what they write.
+
 The classes Levels.fgd names are these, each with its keys and their defaults and the reader that
 reads it, the table written from the fgd by the tests.
 

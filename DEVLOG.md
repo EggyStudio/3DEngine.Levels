@@ -6,10 +6,19 @@ repository keeps under `.github/assets` and the pictures made while an item was 
 notes written beside them as Markdown files named the same way. A line under Done names the item of
 .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-03
+
+![](.github/assets/readings/2026-12-03-item-10-patches-tessellated.webp)
+The example patches, an arch and a pipe, cut into triangles at a detail of 1, 2 and 8, the arch a
+flat strip at 1 where its curve passes only through its feet and the pipe a round of eight sides at
+2, each triangle edged.
+
 ## 2026-12-02
 
 Commits that day
 
+- `003c073` A face turned, scaled and moved falls where TrenchBroom puts its texture, a scale of
+  nothing counts as one, and an edited level saved and read again holds every number to the bit.
 - `a1e356e` The filled cells give the faces open cells share and the open cells one cell sees, held
   on the example room with its door shut and open.
 - `b50a602` The game config tags the four tool materials and the trigger brushes so the editor can
