@@ -68,6 +68,8 @@ LevelPlacement Placement(double unitsPerMeter);          // Where the entity sta
 Vector3? Travel(double unitsPerMeter);                   // How far and which way a door or a button moves from shut to open or from out to in, in meters with Y up, or nothing where the entity is no func_door or func_button
 LevelSpin? Spin(double unitsPerMeter);                   // How a func_rotating turns about an axis through its Placement, or nothing for another class
 LevelTiming? Timing(double unitsPerMeter);               // How fast a func_door or a func_button moves and how long it waits before it returns, or nothing for another class
+LevelSpawn? Spawn(double unitsPerMeter);                 // The spawn point the entity is, read from its keys, or nothing where its class is neither info_spawn nor info_player_start
+LevelSound? Sound();                                     // The room and the ambience a sound_volume carries, read from its keys, or nothing where its class is not sound_volume
 LevelTree? Tree();                                       // The tree the entity places, read from its keys, or nothing where its class is not tree
 void Place(LevelPlacement placement, double unitsPerMeter);  // Writes where the entity stands and how it is turned to its origin and its angle or angles, as Placement reads them
 void SetLight(LevelLight light, double unitsPerMeter);   // Writes a light to the entity's keys, its class, place, way, color, strength, range and cones, as Light reads them
@@ -217,6 +219,28 @@ string Class = "tree";                                   // The class of a tree
 LevelTree(string? Species, uint Seed);
 string? Species { get; init; }                           // The species' name as the level writes it, or nothing where it names none
 uint Seed { get; init; }                                 // The seed, which picks its variant and turns and sizes it
+
+enum LevelSpawnKind                                      // What a spawn point is for
+Player = 0,                                              // A place a player starts at
+Item = 1,                                                // A place an item appears at
+
+record struct LevelSpawn                                 // A place something is put into the level at and the way it faces there, as Spawn reads it from an info_spawn or an info_player_start
+string Class = "info_spawn";                             // The class of a spawn point for a player or an item
+string StartClass = "info_player_start";                 // The class of the player's start, which is a spawn point of a player
+string PlayerKind = "player";                            // The words kind takes, for a player's spawn point and an item's
+string ItemKind = "item";                                // The words kind takes, for a player's spawn point and an item's
+LevelSpawn(LevelSpawnKind Kind, string? Item, Vector3 Position, Vector3 Facing);
+LevelSpawnKind Kind { get; init; }                       // Whether a player or an item is put there
+string? Item { get; init; }                              // The item's name as the level writes it, or nothing for a player and for an item that names none
+Vector3 Position { get; init; }                          // Where it stands, in meters with Y up
+Vector3 Facing { get; init; }                            // The unit vector it faces along, in meters' axes with Y up, where the arrow TrenchBroom draws for the entity points
+
+record struct LevelSound                                 // A volume of the level that carries a room or an ambience, as Sound reads it from a sound_volume's keys
+string Class = "sound_volume";                           // The class of a volume carrying a room or an ambience
+LevelSound(string Name, string? Room, string? Ambience);
+string Name { get; init; }                               // The volume's own name, its targetname, by which the Acoustics module reads it and the host binds it, or an empty string where it has none
+string? Room { get; init; }                              // The name of the acoustic room a listener inside it hears the level through, or nothing where it names none
+string? Ambience { get; init; }                          // The name of the ambience that plays while a listener is inside it, or nothing where it names none
 
 record LevelOutput                                       // An output of a level's entity, an event it fires and the input it sends another entity, as Outputs reads it from a keyvalue
 LevelOutput(string Name, string Target, string Input, string Parameter, double Delay, int Times);

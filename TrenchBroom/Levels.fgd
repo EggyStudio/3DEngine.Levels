@@ -20,6 +20,13 @@
 	angle(integer) : "Yaw" : 0 : "The way the player faces, in degrees about the vertical"
 ]
 
+@PointClass base(Named) size(-16 -16 0, 16 16 72) color(0 160 255) = info_spawn : "A place a player or an item is put at, its arrow the way it faces, read by the game"
+[
+	kind(string) : "Kind" : "player" : "player for a place a player starts at, item for a place an item appears at"
+	item(string) : "Item" : : "For an item, its name, which the game resolves"
+	angle(integer) : "Yaw" : 0 : "The way it faces, in degrees about the vertical"
+]
+
 @PointClass base(Named) size(-8 -8 -8, 8 8 8) color(255 255 128) = light : "A point light, its light sent every way from its place"
 [
 	_color(color255) : "Color" : "255 255 255" : "The color in sRGB, 0 to 255 a channel"
@@ -84,4 +91,10 @@
 @SolidClass base(Named) = trigger_once : "A volume of tools/trigger brushes that sends its output when something enters it"
 [
 	OnTrigger(string) : "When it is entered" : : "An output, the target name, the input, its parameter, the delay in seconds and the times, -1 for every time, split by commas"
+]
+
+@SolidClass base(Named) = sound_volume : "A volume of tools/trigger brushes that carries a room or an ambience for whoever is inside it"
+[
+	room(string) : "Room" : : "The name of the acoustic room heard inside it, which the host resolves"
+	ambience(string) : "Ambience" : : "The name of the ambience played inside it, which the host resolves"
 ]

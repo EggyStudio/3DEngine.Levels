@@ -60,6 +60,20 @@ not opened for it.
 `examples/patches.map` is a floor with an arch and a pipe, each a patch, written by the module's
 tests, which hold the file to what they write.
 
+An `info_spawn` is a point where a player or an item is put, its `kind` `player`, which is the
+default, or `item`, its `item` the name of what is put there, left blank for the host to choose,
+and its `angle` the way it faces, so `info_player_start` is a spawn point of a player and takes no
+kind. The module names no item, so the host reads the name as it does a tree's species. A
+`sound_volume` is a brush entity of the volume a listener stands in, its `room` the name of the
+room whose acoustics apply there and its `ambience` the name of the sound heard there, either
+blank, and a volume of neither is a fault `Level.Check` names. The host binds both names to the
+volume's `targetname`, and `LevelGeometry.InsideVolume` says whether a point is in it. Its brushes
+are best given the `tools/trigger` material, which is neither drawn nor collided with.
+
+`examples/spawns.map` is a hall and a yard, each a sound volume, with a player's start, a spawn
+point of a player and two of an item, written by the module's tests, which hold the file to what
+they write.
+
 The classes Levels.fgd names are these, each with its keys and their defaults and the reader that
 reads it, the table written from the fgd by the tests.
 
@@ -68,7 +82,8 @@ reads it, the table written from the fgd by the tests.
 | Class | Keys, with their defaults | Read by |
 |---|---|---|
 | `worldspawn` | `_units_per_meter` 32, `_sky`, `_ambient` 255 255 255, `_ambient_lux` 0 | `Level.UnitsPerMeter`, `LevelEntity.Ambient` |
-| `info_player_start` | `targetname`, `angle` 0 | `LevelEntity.Placement` |
+| `info_player_start` | `targetname`, `angle` 0 | `LevelEntity.Placement`, `LevelEntity.Spawn` |
+| `info_spawn` | `targetname`, `kind` player, `item`, `angle` 0 | `LevelEntity.Spawn` |
 | `light` | `targetname`, `_color` 255 255 255, `intensity` 800, `range` 10, `style` 0, `pattern` | `LevelEntity.Light` |
 | `light_spot` | `targetname`, `angles` 0 0 0, `_color` 255 255 255, `intensity` 800, `range` 10, `_inner_cone` 25, `_cone` 30, `style` 0, `pattern` | `LevelEntity.Light` |
 | `light_environment` | `targetname`, `angles` 0 0 0, `_color` 255 255 255, `intensity` 100000, `style` 0, `pattern` | `LevelEntity.Light` |
@@ -77,3 +92,4 @@ reads it, the table written from the fgd by the tests.
 | `func_button` | `targetname`, `angle` 0, `lip` 4, `speed` 40, `wait` 1, `OnPressed` | `LevelEntity.Travel`, `LevelEntity.Timing`, `LevelEntity.Outputs` |
 | `func_rotating` | `targetname`, `speed` 100, `spawnflags` 0 | `LevelEntity.Spin` |
 | `trigger_once` | `targetname`, `OnTrigger` | `LevelGeometry.Volume`, `LevelEntity.Outputs` |
+| `sound_volume` | `targetname`, `room`, `ambience` | `LevelEntity.Sound`, `LevelGeometry.Volume` |

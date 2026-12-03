@@ -1080,3 +1080,15 @@ TrenchBroom edits patches only in its Quake3 (Valve) format, so a patch in this 
 read here and may not be editable there; whether the config offers Quake3 (Valve) as well is the
 owner's to decide, and neither is changed here. A hull and a volume ignore patches, which enclose
 nothing. The tests pass, 332.
+
+Item 11 is done in the commit carrying this line. A `LevelSpawn` is read from an `info_spawn` by
+`LevelEntity.Spawn`, its kind a player or an item, the item's name where it has one, its place in
+meters and the way its angle faces, the way a spot's direction is taken, and `info_player_start` is
+read the same as a spawn point of a player. A `LevelSound` is read from a `sound_volume` by
+`LevelEntity.Sound`, its name, room and ambience plain strings the host binds by the volume's name,
+and its brushes are the volume `LevelGeometry.InsideVolume` already tests, so the module names no
+item, room or ambience. `Levels.fgd` declares both classes, `Level.Check` names a kind that is
+neither player nor item, a volume of neither room nor ambience and a volume of no brush, and the
+README and the TrenchBroom page say what each is. `TrenchBroom/examples/spawns.map` is a hall and a
+yard with four spawn points, and the picture of it from above is made by `build/sheet/spawns.sh`.
+Placed meshes and a generic key-value entity were not taken. The tests pass, 353.

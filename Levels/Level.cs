@@ -78,12 +78,12 @@ public sealed partial class Level
     /// brushes, and none for a level its readers read whole.</returns>
     /// <remarks>
     /// A problem is what a reader of the module refuses: the world's units a meter, an origin, an
-    /// angle or angles, a light's color, strength, range and cones, a tree's seed and an output
-    /// that do not read, one problem a key, a brush whose planes close no solid and a patch with a
-    /// control point that is not a number, numbered after the brushes as the written file numbers
-    /// it. A material the
-    /// engine gives no picture for is named once, at the first brush that has it, since its faces
-    /// repeat once a meter where the level may have meant a picture.
+    /// angle or angles, a light's color, strength, range and cones, a tree's seed, a spawn point's
+    /// kind and an output that do not read, one problem a key; a sound volume that carries neither
+    /// a room nor an ambience or has no brush; a brush whose planes close no solid; and a patch
+    /// with a control point that is not a number, numbered after the brushes as the written file
+    /// numbers it. A material the engine gives no picture for is named once, at the first brush
+    /// that has it, since its faces repeat once a meter where the level may have meant a picture.
     /// </remarks>
     public IReadOnlyList<LevelProblem> Check(ILevelMaterials? materials = null)
     {
@@ -106,6 +106,14 @@ public sealed partial class Level
 
             foreach (var (key, message) in entity.KeyProblems())
                 problems.Add(new LevelProblem(index, key, null, message));
+
+            if (entity.Sound() is { } sound)
+            {
+                if (sound.Room is null && sound.Ambience is null)
+                    problems.Add(new LevelProblem(index, null, null, "The sound_volume carries neither a room nor an ambience."));
+                if (entity.Brushes.Count == 0)
+                    problems.Add(new LevelProblem(index, null, null, "The sound_volume has no brush, so it holds no point."));
+            }
 
             for (var b = 0; b < entity.Brushes.Count; b++)
             {

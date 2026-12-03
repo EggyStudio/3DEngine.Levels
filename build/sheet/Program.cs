@@ -4,7 +4,8 @@ using Levels;
 
 // Reads a level as a binding does, through Flattened and ReadEntities, and writes what the module
 // gives of it as JSON, each mesh's triangles in meters with Y up about the level's origin with its
-// material, each light, each other entity's class, name and place, and the lux the lights give the
+// material, each light, each other entity's class, name and place, each spawn point's kind, item
+// and facing, each sound volume's room, ambience and corners, and the lux the lights give the
 // floor.
 //
 //   dotnet run -c Release --project build/sheet -- <level.map> <out.json> [patch detail]
@@ -14,6 +15,8 @@ var units = level.UnitsPerMeter;
 var meshes = new List<object>();
 var lights = new List<object>();
 var entities = new List<object>();
+var spawns = new List<object>();
+var sounds = new List<object>();
 level.ReadEntities((index, entity) =>
 {
     var placed = entity.Placement(units);
@@ -31,6 +34,10 @@ level.ReadEntities((index, entity) =>
         });
     }
 
+    if (entity.Spawn(units) is { } spawn)
+        spawns.Add(new { kind = spawn.Kind.ToString(), item = spawn.Item, at = Point(spawn.Position), facing = Point(spawn.Facing) });
+    if (entity.Sound() is { } sound)
+        sounds.Add(new { name = sound.Name, room = sound.Room, ambience = sound.Ambience, corners = LevelGeometry.Volume(entity, units, Vector3.Zero).SelectMany(hull => hull.Corners).Select(Point).ToArray() });
     if (entity.Light(units) is { } light)
         lights.Add(new { kind = light.Kind.ToString(), at = Point(light.Position), way = Point(light.Direction), range = light.Range, inner = light.InnerCone, outer = light.OuterCone, lumens = light.Intensity });
     else if (entity.Brushes.Count == 0)
@@ -70,7 +77,7 @@ var floor = new { x0, z0, step = Step, nx, nz, lux };
 // Each prototype's tone in sRGB from 0 to 1, from the Materials module, by the material name the
 // level writes for it.
 var tones = Materials.Prototypes.Names.ToDictionary(name => "proto/" + name, name => Point(Materials.Prototypes.SrgbColor(name)));
-File.WriteAllText(args[1], JsonSerializer.Serialize(new { meshes, lights, entities, floor, tones }));
+File.WriteAllText(args[1], JsonSerializer.Serialize(new { meshes, lights, entities, spawns, sounds, floor, tones }));
 Console.WriteLine($"{meshes.Count} meshes, {meshes.Sum(m => ((Array)m.GetType().GetProperty("triangles")!.GetValue(m)!).Length)} triangles, {lights.Count} lights, {entities.Count} entities");
 
 static float[] Point(Vector3 v) => [v.X, v.Y, v.Z];

@@ -17,6 +17,7 @@ public sealed partial class FgdTests
     {
         ["worldspawn"] = [Level.UnitsPerMeterKey, "_sky", "_ambient", "_ambient_lux"],
         ["info_player_start"] = ["targetname", "angle"],
+        [LevelSpawn.Class] = ["targetname", "kind", "item", "angle"],
         [LevelLight.PointClass] = ["targetname", "_color", "intensity", "range", "style", "pattern"],
         [LevelLight.SpotClass] = ["targetname", "angles", "_color", "intensity", "range", "_inner_cone", "_cone", "style", "pattern"],
         [LevelLight.DirectionalClass] = ["targetname", "angles", "_color", "intensity", "style", "pattern"],
@@ -25,6 +26,7 @@ public sealed partial class FgdTests
         ["func_button"] = ["targetname", "angle", "lip", "speed", "wait", "OnPressed"],
         ["func_rotating"] = ["targetname", "speed", "spawnflags"],
         ["trigger_once"] = ["targetname", "OnTrigger"],
+        [LevelSound.Class] = ["targetname", "room", "ambience"],
     };
 
     // The keys every entity has, which no class declares, or the editor's own.
@@ -116,6 +118,8 @@ public sealed partial class FgdTests
         Assert.Equal(Units(bare), Units(given));
         Near(bare.Placement(32), given.Placement(32));
         Assert.Equal(bare.Tree(), given.Tree());
+        Assert.Equal(bare.Spawn(32), given.Spawn(32));
+        Assert.Equal(bare.Sound(), given.Sound());
         foreach (var entity in new[] { bare, given })
             entity.Brushes.Add(LevelBrush.Box(new LevelPoint(0, 0, 0), new LevelPoint(64, 8, 96), "door"));
         Assert.Equal(bare.Travel(32), given.Travel(32));
@@ -157,7 +161,8 @@ public sealed partial class FgdTests
     private static readonly Dictionary<string, string> ReadBy = new()
     {
         ["worldspawn"] = "`Level.UnitsPerMeter`, `LevelEntity.Ambient`",
-        ["info_player_start"] = "`LevelEntity.Placement`",
+        ["info_player_start"] = "`LevelEntity.Placement`, `LevelEntity.Spawn`",
+        [LevelSpawn.Class] = "`LevelEntity.Spawn`",
         [LevelLight.PointClass] = "`LevelEntity.Light`",
         [LevelLight.SpotClass] = "`LevelEntity.Light`",
         [LevelLight.DirectionalClass] = "`LevelEntity.Light`",
@@ -166,6 +171,7 @@ public sealed partial class FgdTests
         ["func_button"] = "`LevelEntity.Travel`, `LevelEntity.Timing`, `LevelEntity.Outputs`",
         ["func_rotating"] = "`LevelEntity.Spin`",
         ["trigger_once"] = "`LevelGeometry.Volume`, `LevelEntity.Outputs`",
+        [LevelSound.Class] = "`LevelEntity.Sound`, `LevelGeometry.Volume`",
     };
 
     private const string TableMark = "<!-- written by FgdTests from Levels.fgd -->";

@@ -53,6 +53,7 @@ public sealed partial class LevelEntity
         }
 
         if (ClassName == LevelTree.Class) Try("seed", () => WholeNumber("seed"));
+        if (ClassName == LevelSpawn.Class) Try("kind", () => Spawn(1));
         if (ClassName == "worldspawn")
         {
             Try("_ambient", () => Point("_ambient"));
