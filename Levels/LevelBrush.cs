@@ -37,7 +37,7 @@ public sealed partial class LevelBrush
     /// <remarks>
     /// The corners are the points where three planes meet that stand behind every other plane, each
     /// found once and shared by the faces whose planes it lies on, so the faces of a brush meet
-    /// edge to edge with no gap a ray could pass. Each face's corners are ordered round their
+    /// edge to edge with no gap a ray could pass. Each face's corners are ordered around their
     /// middle. A brush with several faces in one plane keeps the polygon for the first and none for
     /// the rest.
     /// </remarks>
@@ -98,7 +98,7 @@ public sealed partial class LevelBrush
             total++;
         }
 
-        // Each face's corners round their middle, clockwise seen from outside along the normal,
+        // Each face's corners around their middle, clockwise seen from outside along the normal,
         // and every edge kept by its two corners' indices.
         var polygons = new LevelPoint[]?[count];
         var order = new int[corners.Count];
@@ -146,7 +146,7 @@ public sealed partial class LevelBrush
             }
         }
 
-        // A solid's every edge runs one way round one face and back round the face beside it, and
+        // A solid's every edge runs one way around one face and back around the face beside it, and
         // planes that leave the solid open on a side give faces whose edges run round one alone.
         for (var e = 0; e < edges; e++)
         {

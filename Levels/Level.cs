@@ -82,8 +82,10 @@ public sealed partial class Level
     /// kind and an output that do not read, one problem a key; a sound volume that carries neither
     /// a room nor an ambience or has no brush; a brush whose planes close no solid; and a patch
     /// with a control point that is not a number, numbered after the brushes as the written file
-    /// numbers it. A material the engine gives no picture for is named once, at the first brush
-    /// that has it, since its faces repeat once a meter where the level may have meant a picture.
+    /// numbers it, or that stands in a level of the <see cref="ValveFormat"/>, which TrenchBroom
+    /// opens no patch under. A material the engine gives no picture for is named once, at the first
+    /// brush that has it, since its faces repeat once a meter where the level may have meant a
+    /// picture.
     /// </remarks>
     public IReadOnlyList<LevelProblem> Check(ILevelMaterials? materials = null)
     {
@@ -144,6 +146,9 @@ public sealed partial class Level
                 if (patch.Points.Any(point => !double.IsFinite(point.Position.X) || !double.IsFinite(point.Position.Y)
                         || !double.IsFinite(point.Position.Z) || !double.IsFinite(point.U) || !double.IsFinite(point.V)))
                     problems.Add(new LevelProblem(index, null, entity.Brushes.Count + p, "The patch has a control point with a number that is not finite."));
+                if (Format == ValveFormat)
+                    problems.Add(new LevelProblem(index, null, entity.Brushes.Count + p,
+                        $"The patch stands in a level of the {ValveFormat} format, which TrenchBroom reads no patch under, where {Quake3ValveFormat} is the one that holds them."));
             }
         }
 
@@ -214,7 +219,7 @@ public sealed partial class Level
         }
 
         // The world stands where the worldspawn does, or first where a layer's brushes have none.
-        var flat = new Level { Game = Game };
+        var flat = new Level { Game = Game, Format = Format };
         var world = new LevelEntity();
         if (World is { } own)
         {

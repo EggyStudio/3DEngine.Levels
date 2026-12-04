@@ -8,8 +8,18 @@ and names it in `GameConfig.cfg`'s `definitions`, and gives TrenchBroom a game p
 
 A new face takes a scale of a sixteenth, so a picture of 512 pixels spans 32 units, a meter at the
 units a meter a level takes when its `worldspawn` names none (`_units_per_meter`), and the brush
-tool's 8, 16 and 32 unit grid ends on a meter's quarters. A level is saved in the Valve map format,
-which is the only one offered.
+tool's 8, 16 and 32 unit grid ends on a meter's quarters.
+
+The folder holds two games, which an engine copies side by side. The Valve one, `GameConfig.cfg`
+and `Levels.fgd` in this folder, saves a level in the Valve map format and is the one for a level
+of brushes alone. The Quake 3 one, `Quake3/GameConfig.cfg` and `Quake3/Levels.fgd`, saves a level in
+TrenchBroom's `Quake3 (Valve)` format, which keeps the Valve texture axes of a brush face and takes
+the patches TrenchBroom edits only under a Quake 3 format, so it is the one for a level that carries
+patches. The two differ in the game's name and its format alone, and the tests hold the classes, the
+tags and the fgd of the second to the first. A level names its format in the second comment of its
+file, `// Format: Valve` or `// Format: Quake3 (Valve)`, which TrenchBroom writes and which
+`Level.Format` reads and `Level.Write` writes back, so a level the module writes opens in the game
+it was made for. `Level.Check` names a patch in a level whose format is Valve.
 
 `Levels.fgd` names the classes the module reads, `worldspawn`, `info_player_start`, the movers
 `func_door`, `func_button` and `func_rotating`, `trigger_once`, the lights and `tree`, a tree of a
@@ -54,11 +64,14 @@ point's u and v in picture repeats. Each side is an odd number from three, and o
 `patchDef2` and takes a `patchDef3`, whose grid carries its own subdivision, as a fault. It cuts a
 patch into triangles at a detail the host asks for, `LevelGeometry.Tessellate`, and the front of a
 patch is the side its column direction crossed with its row direction points to. The grammar is
-the Quake 3 map format's, read from that format's description and not from the editor, which was
-not opened for it.
+the Quake 3 map format's, as TrenchBroom's parser reads it and its tests write it, the first number
+of the size line the count of lines and the second the points on each. That grammar is taken from
+the editor's source and not from a level the editor wrote, and the front of a patch is the module's
+own rule and not one read off the editor's view, since the editor was not run for either.
 
-`examples/patches.map` is a floor with an arch and a pipe, each a patch, written by the module's
-tests, which hold the file to what they write.
+`examples/patches.map` is a floor with an arch and a pipe, each a patch, in the `Quake3 (Valve)`
+format and written by the module's tests, which hold the file to what they write. It is opened
+under the Quake 3 game.
 
 An `info_spawn` is a point where a player or an item is put, its `kind` `player`, which is the
 default, or `item`, its `item` the name of what is put there, left blank for the host to choose,

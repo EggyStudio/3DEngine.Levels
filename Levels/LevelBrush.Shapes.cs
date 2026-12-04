@@ -250,7 +250,7 @@ public sealed partial class LevelBrush
         if (points.Count < 3) throw new ArgumentException("A brush's outline has three points or more.", nameof(outline));
         if (!(Math.Abs(to - from) > 0)) throw new ArgumentException($"A brush from {from} to {to} along {axis} has no depth.", nameof(to));
 
-        // Each corner turns the outline the same way, or not at all, round a convex outline, and
+        // Each corner turns the outline the same way, or not at all, around a convex outline, and
         // one that turns both ways bends in, which no brush's planes can hold.
         var (left, right) = (false, false);
         for (var i = 0; i < points.Count; i++)

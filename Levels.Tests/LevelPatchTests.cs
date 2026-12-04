@@ -13,7 +13,7 @@ public sealed class LevelPatchTests
 {
     private const string Flat = """
         // Game: Levels
-        // Format: Valve
+        // Format: Quake3 (Valve)
         // entity 0
         {
         "classname" "worldspawn"
@@ -36,7 +36,7 @@ public sealed class LevelPatchTests
     // The arch and the pipe, in one level over a floor, at 32 units a meter.
     internal static Level Generate()
     {
-        var level = new Level { Game = "Levels" };
+        var level = new Level { Game = "Levels", Format = Level.Quake3ValveFormat };
         var world = new LevelEntity();
         world["mapversion"] = "220";
         world["classname"] = "worldspawn";
@@ -334,7 +334,7 @@ public sealed class LevelPatchTests
         group["_tb_type"] = "_tb_group";
         group["_tb_id"] = "1";
         group.Patches.Add(Patch());
-        var level = new Level { Game = "Levels" };
+        var level = new Level { Game = "Levels", Format = Level.Quake3ValveFormat };
         level.Entities.Add(group);
 
         var flat = level.Flattened();
@@ -417,7 +417,7 @@ public sealed class LevelPatchTests
     [Fact]
     public void TheSameCellSeesOutOfAnOpenPipeEndsAndWasNotShutByTheTest()
     {
-        var bare = new Level { Game = "Levels" };
+        var bare = new Level { Game = "Levels", Format = Level.Quake3ValveFormat };
         var world = new LevelEntity();
         world["classname"] = "worldspawn";
         world.Brushes.Add(LevelBrush.Box(new LevelPoint(-160, -160, -16), new LevelPoint(288, 160, 0), "proto/floor"));

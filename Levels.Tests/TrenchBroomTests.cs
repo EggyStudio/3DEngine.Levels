@@ -9,6 +9,14 @@ namespace Levels.Tests;
 /// </summary>
 public sealed class TrenchBroomTests
 {
+    // The Valve game's folder, the TrenchBroom folder itself, and the Quake 3 game's, the folder
+    // inside it, each holding a game config and the fgd the config names.
+    public static TheoryData<string, string> Games => new()
+    {
+        { "", Level.ValveFormat },
+        { "Quake3", Level.Quake3ValveFormat },
+    };
+
     private static string Folder
     {
         get
@@ -20,18 +28,37 @@ public sealed class TrenchBroomTests
         }
     }
 
-    [Fact]
-    public void TheGameConfigSavesTheValveFormatAndANewFaceAtTheScaleAMeterSpans()
+    [Theory]
+    [MemberData(nameof(Games))]
+    public void TheGameConfigSavesItsFormatAndANewFaceAtTheScaleAMeterSpans(string game, string format)
     {
-        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, "GameConfig.cfg")));
+        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, game, "GameConfig.cfg")));
         var root = config.RootElement;
-        Assert.Equal(["Valve"], root.GetProperty("fileformats").EnumerateArray().Select(format => format.GetProperty("format").GetString()));
+        Assert.Equal([format], root.GetProperty("fileformats").EnumerateArray().Select(format => format.GetProperty("format").GetString()));
         Assert.Equal(["Levels.fgd"], root.GetProperty("entities").GetProperty("definitions").EnumerateArray().Select(file => file.GetString()));
 
         // A sixteenth, so a picture of 512 texels spans the default units a meter.
         var scale = root.GetProperty("faceattribs").GetProperty("defaults").GetProperty("scale").EnumerateArray().Select(value => value.GetDouble()).ToArray();
         Assert.Equal([1.0 / 16, 1.0 / 16], scale);
         Assert.Equal(Level.DefaultUnitsPerMeter, 512 * scale[0]);
+    }
+
+    [Fact]
+    public void TheQuake3GameHoldsTheSameClassesTheValveGameDoes()
+    {
+        // A game's folder holds its own copy of the fgd, since TrenchBroom reads a definition only
+        // from the game's folder, so the copies are held equal here.
+        Assert.Equal(
+            File.ReadAllText(Path.Combine(Folder, "Levels.fgd")).ReplaceLineEndings("\n"),
+            File.ReadAllText(Path.Combine(Folder, "Quake3", "Levels.fgd")).ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void TheTwoGamesDifferOnlyInTheirNameAndTheirFormat()
+    {
+        static string Text(string game, string name, string format) =>
+            File.ReadAllText(Path.Combine(Folder, game, "GameConfig.cfg")).Replace(name, "NAME").Replace(format, "FORMAT").ReplaceLineEndings("\n");
+        Assert.Equal(Text("", "\"Levels\"", "Valve"), Text("Quake3", "\"Levels (Quake 3)\"", "Quake3 (Valve)"));
     }
 
     [Fact]
@@ -50,10 +77,12 @@ public sealed class TrenchBroomTests
         .Select(field => (string)field.GetRawConstantValue()!)
         .Order()];
 
-    [Fact]
-    public void EveryToolMaterialIsAFaceTagThatTheEditorCanShowOrHide()
+    [Theory]
+    [InlineData("")]
+    [InlineData("Quake3")]
+    public void EveryToolMaterialIsAFaceTagThatTheEditorCanShowOrHide(string game)
     {
-        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, "GameConfig.cfg")));
+        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, game, "GameConfig.cfg")));
         var tags = config.RootElement.GetProperty("tags").GetProperty("brushface").EnumerateArray().ToList();
 
         // Version 9 names the match a material, and a pattern with a slash is matched whole.
@@ -67,16 +96,18 @@ public sealed class TrenchBroomTests
             tag.GetProperty("name").GetString()));
     }
 
-    [Fact]
-    public void EveryTriggerClassOfTheFgdIsHeldByTheBrushTag()
+    [Theory]
+    [InlineData("")]
+    [InlineData("Quake3")]
+    public void EveryTriggerClassOfTheFgdIsHeldByTheBrushTag(string game)
     {
-        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, "GameConfig.cfg")));
+        using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, game, "GameConfig.cfg")));
         var tag = Assert.Single(config.RootElement.GetProperty("tags").GetProperty("brush").EnumerateArray());
         Assert.Equal("classname", tag.GetProperty("match").GetString());
 
         var pattern = new System.Text.RegularExpressions.Regex(
             "^" + System.Text.RegularExpressions.Regex.Escape(tag.GetProperty("pattern").GetString()!).Replace("\\*", ".*").Replace("\\?", ".") + "$");
-        var fgd = File.ReadAllText(Path.Combine(Folder, "Levels.fgd"));
+        var fgd = File.ReadAllText(Path.Combine(Folder, game, "Levels.fgd"));
         var classes = System.Text.RegularExpressions.Regex.Matches(fgd, @"@SolidClass[^=]*=\s*(\w+)").Select(match => match.Groups[1].Value);
         var triggers = classes.Where(name => name.StartsWith("trigger", StringComparison.Ordinal)).ToList();
 

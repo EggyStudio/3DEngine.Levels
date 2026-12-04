@@ -17,6 +17,31 @@ public sealed partial class Level
     /// </summary>
     public string Game { get; set; } = "Generic";
 
+    /// <summary>
+    /// The Valve 220 format of brushes, which TrenchBroom's <c>Valve</c> game edits.
+    /// </summary>
+    public const string ValveFormat = "Valve";
+
+    /// <summary>
+    /// The Valve 220 format of brushes with Quake 3's patches beside them, which TrenchBroom's
+    /// <c>Quake3 (Valve)</c> game edits.
+    /// </summary>
+    public const string Quake3ValveFormat = "Quake3 (Valve)";
+
+    /// <summary>
+    /// The format TrenchBroom's second comment names, <see cref="ValveFormat"/> or
+    /// <see cref="Quake3ValveFormat"/>, which a file written again keeps, or
+    /// <see cref="ValveFormat"/> where it names neither.
+    /// </summary>
+    /// <remarks>
+    /// TrenchBroom opens a patch only under a Quake 3 format, so a level that holds patches is
+    /// <see cref="Quake3ValveFormat"/> and one of brushes alone keeps <see cref="ValveFormat"/>.
+    /// The level does not choose between them from what it holds, since a level drawn in one
+    /// editor game is opened by that game, and <see cref="Check"/> names a patch under
+    /// <see cref="ValveFormat"/>, which TrenchBroom refuses to read.
+    /// </remarks>
+    public string Format { get; set; } = ValveFormat;
+
     /// <summary>Reads a level from map text.</summary>
     /// <param name="text">The text, in the Valve 220 format.</param>
     /// <param name="name">What the text is called in an error, as its file's path.</param>
@@ -53,6 +78,7 @@ public sealed partial class Level
     {
         var level = new Level();
         if (reader.Game is { } game) level.Game = game;
+        if (reader.Format is { } format) level.Format = format;
 
         while (reader.Next() is { } token)
         {
@@ -222,6 +248,7 @@ public sealed partial class Level
             (_whole, _name) = (text, name);
             _end = text.Length;
             Game = GameOf(text);
+            Format = FormatOf(text);
         }
 
         public Reader(TextReader source, string name)
@@ -230,9 +257,12 @@ public sealed partial class Level
             _buffer = new char[Window];
             _end = source.ReadBlock(_buffer, 0, _buffer.Length);
             Game = GameOf(_buffer.AsSpan(0, _end));
+            Format = FormatOf(_buffer.AsSpan(0, _end));
         }
 
         public string? Game { get; }
+
+        public string? Format { get; }
 
         private ReadOnlySpan<char> Span(int start, int length) =>
             _whole is not null ? _whole.AsSpan(start, length) : _buffer.AsSpan(start, length);
@@ -248,6 +278,26 @@ public sealed partial class Level
             var rest = first[said.Length..];
             var end = rest.IndexOf('\n');
             return (end < 0 ? rest : rest[..end]).Trim().ToString();
+        }
+
+        // TrenchBroom's comment after the game's names the format, read where it is one of the two
+        // the module writes, since a level of any other is read as the Valve format it was.
+        private static string? FormatOf(ReadOnlySpan<char> text)
+        {
+            const string said = "// Format: ";
+            var rest = text.TrimStart('\uFEFF');
+            if (rest.StartsWith("// Game: ", StringComparison.Ordinal))
+            {
+                var end = rest.IndexOf('\n');
+                if (end < 0) return null;
+                rest = rest[(end + 1)..];
+            }
+
+            if (!rest.StartsWith(said, StringComparison.Ordinal)) return null;
+            rest = rest[said.Length..];
+            var stop = rest.IndexOf('\n');
+            var format = (stop < 0 ? rest : rest[..stop]).Trim().ToString();
+            return format is ValveFormat or Quake3ValveFormat ? format : null;
         }
 
         // Whether the text holds a character ahead of where the reader stands, a stream's window

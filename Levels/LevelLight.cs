@@ -57,7 +57,7 @@ public sealed record LevelLight(
     double OuterCone)
 {
     /// <summary>
-    /// The letter pattern the light's brightness follows, ten letters a second and round again, or
+    /// The letter pattern the light's brightness follows, ten letters a second and around again, or
     /// nothing for a steady light.
     /// </summary>
     /// <remarks>

@@ -9,7 +9,8 @@ namespace Levels;
 public sealed partial class Level
 {
     /// <summary>
-    /// The level as map text in the Valve 220 format, as TrenchBroom lays it out.
+    /// The level as map text in the Valve 220 format, as TrenchBroom lays it out, with the
+    /// <see cref="Format"/> it carries in the second comment.
     /// </summary>
     /// <remarks>
     /// A patch is written after its entity's brushes, as a patchDef2 in a brace of its own, so a
@@ -17,14 +18,14 @@ public sealed partial class Level
     /// </remarks>
     /// <exception cref="InvalidOperationException">The level holds what map text cannot, a key or a
     /// value ending in a backslash, a material that is not one word of the format, a number that is
-    /// not finite or a game of more than one line, so the text would read back as another
-    /// level.</exception>
+    /// not finite, a game of more than one line or a format that is neither of the two, so the text
+    /// would read back as another level.</exception>
     public string Write()
     {
         Writable();
         var text = new StringBuilder();
         text.Append("// Game: ").Append(Game).Append('\n');
-        text.Append("// Format: Valve\n");
+        text.Append("// Format: ").Append(Format).Append('\n');
         for (var e = 0; e < Entities.Count; e++)
         {
             var entity = Entities[e];
@@ -89,6 +90,8 @@ public sealed partial class Level
     {
         if (Game.Contains('\n') || Game.Contains('\r'))
             throw new InvalidOperationException($"The level's game {Game} is more than one line, which its comment cannot hold.");
+        if (Format is not (ValveFormat or Quake3ValveFormat))
+            throw new InvalidOperationException($"The level's format {Format} is neither {ValveFormat} nor {Quake3ValveFormat}, the two the module writes.");
         for (var e = 0; e < Entities.Count; e++)
         {
             foreach (var (key, value) in Entities[e].Keys)

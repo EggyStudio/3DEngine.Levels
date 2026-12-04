@@ -7,7 +7,7 @@ public sealed partial class Level
 {
     /// <summary>
     /// A wall along X with a rounded opening through its middle, a brush each side of the opening
-    /// and the wall above it cut into straight segments round the opening's top, as a level
+    /// and the wall above it cut into straight segments around the opening's top, as a level
     /// editor's arch tool cuts one.
     /// </summary>
     /// <param name="low">The wall's corner with the least of each axis, in the file's
@@ -19,7 +19,7 @@ public sealed partial class Level
     /// <param name="material">What the wall's sides are drawn with.</param>
     /// <param name="arch">What the segments above the opening are drawn with, the wall's material
     /// where none is given.</param>
-    /// <param name="segments">How many straight pieces round the opening's top, three or
+    /// <param name="segments">How many straight pieces around the opening's top, three or
     /// more.</param>
     /// <param name="scale">The faces' scale, <see cref="LevelBrush.DefaultScale"/> unless
     /// given.</param>
@@ -29,7 +29,7 @@ public sealed partial class Level
     /// <remarks>
     /// <para>
     /// The opening's sides rise straight from the wall's foot to where its top begins, half its
-    /// width under its height, and its top runs round a half circle. Each segment reaches from the
+    /// width under its height, and its top runs around a half circle. Each segment reaches from the
     /// half circle out to the wall's edge along two rays from the circle's middle, and the rays
     /// through the wall's top corners are among them, so each segment's outer side lies along one
     /// edge and the segment is convex.
@@ -57,7 +57,7 @@ public sealed partial class Level
             LevelBrush.Box(new LevelPoint(middle + radius, low.Y, low.Z), high, material, scale),
         };
 
-        // The rays the segments are cut along, evenly round the half circle and through the top
+        // The rays the segments are cut along, evenly around the half circle and through the top
         // corners, where a segment's outer side turns from the wall's side to its top.
         var corner = Math.Atan2(high.Z - spring, radius);
         var angles = Enumerable.Range(0, segments + 1).Select(piece => piece * Math.PI / segments)

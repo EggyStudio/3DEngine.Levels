@@ -29,11 +29,14 @@ class Level                                              // A level file, its br
 double DefaultUnitsPerMeter = 32;                        // How many of a file's units make a meter where its worldspawn says none
 string UnitsPerMeterKey = "_units_per_meter";            // The worldspawn key saying how many of the file's units make a meter
 string Extension = ".map";                               // The extension a level file is named with
+string ValveFormat = "Valve";                            // The Valve 220 format of brushes, which TrenchBroom's Valve game edits
+string Quake3ValveFormat = "Quake3 (Valve)";             // The Valve 220 format of brushes with Quake 3's patches beside them, which TrenchBroom's Quake3 (Valve) game edits
 Level();
 List<LevelEntity> Entities { get; }                      // The entities, worldspawn first where the file has one
 LevelEntity? World { get; }                              // The worldspawn entity, which holds the level's own brushes, or nothing where there is none
 double UnitsPerMeter { get; }                            // How many of the file's units make a meter, the worldspawn's UnitsPerMeterKey or DefaultUnitsPerMeter
 string Game { get; set; }                                // The game TrenchBroom's first comment names, which a file written again keeps, or Generic where it names none
+string Format { get; set; }                              // The format TrenchBroom's second comment names, ValveFormat or Quake3ValveFormat, which a file written again keeps, or ValveFormat where it names neither
 IReadOnlyList<LevelProblem> Check(ILevelMaterials? materials = null);  // Every problem of the level at once, each named by the entity it stands in and its key or its brush, so an editor or a loader shows them all where reading stops at the first
 IReadOnlyList<LevelEntity> Targeted(string targetName);  // The entities whose targetname is a name, as an output's target names them, in the level's order
 Level Flattened();                                       // The level as a binding reads it, TrenchBroom's layers and groups read as the world they stand in and a layer omitted from export left out whole
@@ -43,8 +46,8 @@ Level Load(ILevelFiles files, string path);              // Reads a level from a
 string Save(string path);                                // Writes the level to a file, which Load reads back the same
 Level Parse(string text, string name = "the level");     // Reads a level from map text
 Level Read(Stream text, string name = "the level");      // Reads a level from a stream of map text, through a window of it, so a large file is never held as one text
-IReadOnlyList<LevelBrush> Doorway(LevelPoint low, LevelPoint high, double width, double height, string material, string? arch = null, int segments = 8, double scale = 0.0625);  // A wall along X with a rounded opening through its middle, a brush each side of the opening and the wall above it cut into straight segments round the opening's top, as a level editor's arch tool cuts one
-string Write();                                          // The level as map text in the Valve 220 format, as TrenchBroom lays it out
+IReadOnlyList<LevelBrush> Doorway(LevelPoint low, LevelPoint high, double width, double height, string material, string? arch = null, int segments = 8, double scale = 0.0625);  // A wall along X with a rounded opening through its middle, a brush each side of the opening and the wall above it cut into straight segments around the opening's top, as a level editor's arch tool cuts one
+string Write();                                          // The level as map text in the Valve 220 format, as TrenchBroom lays it out, with the Format it carries in the second comment
 
 class LevelEntity                                        // An entity of a level file, its keyvalues in the order the file gives them and the brushes it is made of, if any
 LevelEntity();
@@ -203,7 +206,7 @@ double Intensity { get; init; }                          // The strength, the lu
 double Range { get; init; }                              // How far in meters a point or a spot reaches, zero for the sun
 double InnerCone { get; init; }                          // A spot's full strength out to this angle in degrees from its axis
 double OuterCone { get; init; }                          // A spot's light out to this angle in degrees from its axis, fading from the inner one
-string? Pattern { get; init; }                           // The letter pattern the light's brightness follows, ten letters a second and round again, or nothing for a steady light
+string? Pattern { get; init; }                           // The letter pattern the light's brightness follows, ten letters a second and around again, or nothing for a steady light
 IReadOnlyList<string> Presets { get; }                   // The map format's twelve conventional patterns by their number, which a light's style names, 0 steady
 double StyleAt(double seconds);                          // What the light's strength is multiplied by at a time, its pattern's letter then, a at none, m at one and z at 25 over 12, and one for a steady light
 double IlluminanceAt(double meters, double degreesFromAxis = 0);  // The lux the light gives a surface facing it at a distance, along a spot's axis, which says what the light's range means
